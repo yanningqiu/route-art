@@ -1,6 +1,6 @@
 # 沿路画 · Route Art
 
-[打开网页](https://yanningqiu.github.io/route-art/) · [查看六条示例](https://yanningqiu.github.io/route-art/routes.png)
+[打开网页](https://yanningqiu.github.io/route-art/) · [中文图文指南（PDF）](https://yanningqiu.github.io/route-art/Route_Art_Guide.pdf) · [查看六条示例](https://yanningqiu.github.io/route-art/routes.png)
 
 选一个图形，让浏览器沿着步行路网寻找相似的跑步或散步路线。可以自由寻找起点和长度，也可以给定起点、终点、一个必经点与目标里程。
 

@@ -138,13 +138,17 @@ dialog::backdrop{background:#122c2dd4}#library{display:grid;grid-template-column
 body{font-size:16px}label,button{font-size:14px}
 #choose small,#openTrials,.quick button{font-size:14px}
 .links{margin-bottom:6px}
+.pdfGuide{padding:8px 11px;background:var(--soft);border:1px solid #cfe1d7;border-radius:9px;font-weight:600;display:inline-flex;align-items:center;font-size:14px;min-height:40px;text-decoration:none}
+.pdfGuide:hover{border-color:var(--sea)}
+@media(max-width:760px){header .pdfGuide{font-size:12px;padding:5px 7px;min-height:33px}}
+@media(max-width:500px){header>.line{width:100%;justify-content:flex-start}header #info{display:none}header .pdfGuide{margin-left:auto}}
 @media(max-width:760px){header>.line{gap:5px}header{gap:7px}header button{padding:5px 7px}}
 </style></head>
 <body>
 <div id="startup" role="status">正在打开沿路画…<noscript>此页面需要浏览器允许 JavaScript。</noscript></div>
 <script src="boot.js"></script>
 <header><h1><svg viewBox="0 0 44 44" width="38" height="38" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#006956"/><path d="M10 28L15 10L32 14L34 31L23 24L10 28Z" fill="none" stroke="#fff" stroke-width="2.8" stroke-linejoin="round"/><circle cx="23" cy="24" r="4" fill="#ff8758"/></svg>沿路画 <small>轮廓实验室</small></h1>
-<div class="line"><button id="samples">试试其他样例</button><button id="info">使用说明</button><button id="shareLink">分享网页</button></div></header>
+<div class="line"><button id="samples">试试其他样例</button><button id="info">使用说明</button><a class="pdfGuide" href="https://yanningqiu.github.io/route-art/Route_Art_Guide.pdf" target="_blank" rel="noopener">图文指南 PDF</a><button id="shareLink">分享网页</button></div></header>
 <div class="frame"><aside>
 <section><div class="line"><h2>规划跑步路线</h2><small>步行路网</small></div>
 <button id="choose"><span id="icon"></span><span><b id="chosen"></b><br><small>切换形状 · 共 103 类</small></span><span>⌄</span></button>
