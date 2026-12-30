@@ -174,7 +174,7 @@ body{font-size:16px}label,button{font-size:14px}
 <section>
 <h3>路网与坐标</h3>
 <label for="source">数据范围</label>
-<select id="source"><option value="sf">旧金山 · Mission 样本</option><option value="Delft">Delft · 代尔夫特及周边</option><option value="Rotterdam">Rotterdam · 鹿特丹及周边</option><option value="Den_Haag">Den Haag · 海牙及周边</option><option value="campus">荷兰 · TU Delft 校园</option><option value="city">Delft 历史街道 · 仅轮廓实验</option><option value="custom">自选地区 · OSM 在线或导入</option></select>
+<select id="source"><option value="Delft">Delft · 代尔夫特及周边</option><option value="Rotterdam">Rotterdam · 鹿特丹及周边</option><option value="Den_Haag">Den Haag · 海牙及周边</option><option value="campus">荷兰 · TU Delft 校园</option><option value="city">Delft 历史街道 · 仅轮廓实验</option><option value="sf">旧金山 · Mission 样本</option><option value="custom">自选地区 · OSM 在线或导入</option></select>
 <div id="localInfo" hidden><button id="whole" aria-pressed="false">查看全市</button><small>离线路网 · 2026-12-28</small><small class="boundsLegend">蓝线为市界，路线可以跨界。</small></div>
 <div id="locationFields" hidden>
 <div id="pointMode"><button data-point="start" class="on">起点</button><button data-point="end">终点</button><button data-point="via">必经点</button></div>
@@ -218,7 +218,7 @@ body{font-size:16px}label,button{font-size:14px}
 <p id="meta"></p></div></article>
 </main></div>
 <footer><p class="links"><a href="https://github.com/yanningqiu/route-art" target="_blank" rel="noopener">GitHub</a> <a href="https://yanningqiu.github.io/route-art/routes.png" target="_blank" rel="noopener">查看六条示例</a></p>基于 OSM 的实验性路线规划。形状排序为几何估计。请在出发前核实路况、过街位置和通行规定。<details id="manual"><summary>操作、算法与数据来源</summary>
-<p>首次打开直接显示预先计算的旧金山鱼形环线。点击「生成路线」开始计算。默认在已载入的路网内自由寻找环线，并自动尝试多种长度。三座荷兰城市先按路口密度挑选片区，再在片区内寻找市界内的起点，路线可以跨界。快速、标准、深入搜索分别先看 1、2、3 个候选片区。普通特征模式在标准或深入搜索仍未达标时，还会尝试额外的放置方案。每个方案有自己的建议起点。点击「锁定此起点」把它填入坐标栏，再生成可从此处出发的方案。自由搜索时地图点击不会改动点位。</p>
+<p>首次打开默认选择 Delft · 代尔夫特及周边，显示预先计算的 4.16 km 爱心环线。点击「生成路线」开始计算。默认在已载入的路网内自由寻找环线，并自动尝试多种长度。三座荷兰城市先按路口密度挑选片区，再在片区内寻找市界内的起点，路线可以跨界。快速、标准、深入搜索分别先看 1、2、3 个候选片区。普通特征模式在标准或深入搜索仍未达标时，还会尝试额外的放置方案。每个方案有自己的建议起点。点击「锁定此起点」把它填入坐标栏，再生成可从此处出发的方案。自由搜索时地图点击不会改动点位。</p>
 <p>起点和里程可以分别指定。取消「区域内自由寻找」后可固定起终点、选择必经点。取消「不限里程」后可指定目标距离和容差。不限里程按路网和形状尝试 3、6 或 11 个参考尺度，最终不按目标公里数筛选。搜索量和路网范围有限，可能遗漏其他长度或位置。需要联网获取路网时，两项都应取消。路网载入后可重新开启任一选项。</p>
 <p>「泛类搜索」适用于狗、猫、兔子、鸭、鱼、蝴蝶、树、爱心、汽车和房子。每类用原图及三个独立标注的新轮廓，允许横向伸缩和局部比例变化。核心点要保持间距与先后位置，还会检查相似类别。相较普通模式，允许更大的局部偏差，密集转弯会提示，过多时仍仅预览。换到其他类别会自动退出泛类模式。</p>
 <p>「轮廓图鉴」展示各图形的主要识别部位、可简化处和易混淆的轮廓。模拟简化不会改动实际轨迹。特征优先模式用 120 个采样点比较整体轮廓，并评估各部位的偏移与弯折。原版按 60 点比较整体轮廓。两者的几何误差不代表人眼识别率。</p>
@@ -234,7 +234,7 @@ body{font-size:16px}label,button{font-size:14px}
 <p>其他地区支持带有节点与道路的 Overpass JSON，或点击联网查询。按起终点、必经点与里程上限估算应查询的区域，最多分 4 块串行加载。点击地图右上的「范围」可查看绿框与紫色虚框，分别表示数据来源的边界和建议的在线查询边界。自由寻找或不限里程时仅显示已有数据的范围。导入文件和历史道路仅按现有路段外框估计，框内也可能缺路。地图只绘制通过当前筛选的道路。公开服务可能超时或被浏览器拦截。只在主动查询时发送区域边界，可据此推断所选位置。页面不请求定位，也不上传轨迹。跑步范围较大时建议使用本地路网文件。</p></details></footer>
 <dialog id="trials" aria-labelledby="trialsTitle">
 <div class="line"><h2 id="trialsTitle">同一类，两种找法</h2><button id="closeTrials">关闭 ×</button></div>
-<div class="line"><select id="trialCity" aria-label="对比路网"><option value="sf">旧金山 · Mission</option><option value="Delft">Delft · 代尔夫特</option></select><label><input id="trialLabels" type="checkbox" checked> 显示名称和姿态</label></div>
+<div class="line"><select id="trialCity" aria-label="对比路网"><option value="Delft">Delft · 代尔夫特</option><option value="sf">旧金山 · Mission</option></select><label><input id="trialLabels" type="checkbox" checked> 显示名称和姿态</label></div>
 <p id="trialStats"></p>
 <p>两边均为沿路生成的轨迹，已旋转、等比缩放。标准搜索量，自由选点，不限里程，不重走。点任一图可按相同条件重新搜索。隐藏名称后，可以先试着辨认轮廓。</p>
 <div id="trialGrid"></div>

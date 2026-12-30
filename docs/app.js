@@ -178,11 +178,12 @@ const db=JSON.parse($('data').textContent),shapes=db.shapes,bank=Trail.templates
 const library=[{id:101,zh:'圆形',name:'circle'},{id:102,zh:'正方形',name:'square'},{id:103,zh:'三角形',name:'triangle'},...shapes];
 const byID=Object.fromEntries(library.map(x=>[x.id,x]));
 const cityPresets=db.nlpresets||[];
-const presets=db.presets.concat(cityPresets),canvas=$('map'),c=canvas.getContext('2d');
-const origins={...Object.fromEntries(cityPresets.map(s=>[s.source,s.start])),sf:presets[0].start,campus:[51.9998062,4.3738581],city:[52.01080086,4.35805662],custom:presets[0].start};
+const home=cityPresets.find(x=>x.source==='Delft');
+const presets=[home,...cityPresets.filter(x=>x!==home),...db.presets],canvas=$('map'),c=canvas.getContext('2d');
+const origins={...Object.fromEntries(cityPresets.map(s=>[s.source,s.start])),sf:db.presets.find(x=>x.source==='sf').start,campus:[51.9998062,4.3738581],city:[52.01080086,4.35805662],custom:home.start};
 const networks={},labels={Delft:'Delft · 代尔夫特',Rotterdam:'Rotterdam · 鹿特丹',Den_Haag:'Den Haag · 海牙',sf:'旧金山 · Mission',campus:'TU Delft 校园',city:'Delft · 仅轮廓实验',custom:'自行载入的路网'};
 let tiles=null,border=[];
-let source='sf',edges=[],roads=[],F,selected=28,point='start',pos=-1,angles=false,overlay=false,comparing=false;
+let source=home.source,edges=[],roads=[],F,selected=home.id,point='start',pos=-1,angles=false,overlay=false,comparing=false;
 let route=null,result=null,req=null,busy=false,worker=null,task=0,controller=null,loadID=0;
 const fmt=p=>p.map(x=>String(x)).join(', ');
 const isFree=()=>!!$('freeMode').checked;
@@ -550,6 +551,7 @@ function selectArea(name,next){
  function accept(v){
   if(ticket!==switching)return;
   if(name==='city'){if(!v?.length)throw Error('历史路网为空');networks.city=v}
+  else if(name==='sf'&&v?.bin){const packed=CityRoads.decode(v);networks.sf=CityRoads.slice(packed,packed.box)}
   else if(v?.bin&&v.border?.length)db.cities[name]=v;
   else throw Error('数据缺失');
   unlock();next()
@@ -744,7 +746,7 @@ function run(more=false){
  reset();
  const freeMode=isFree(),autoLength=noLength(),featureMode=!!$('featureMode').checked;
  const start=freeMode?null:read('start'),end=freeMode||$('loop').checked?null:read('end'),via=!freeMode&&$('include').checked?read('via'):null;
- if(!freeMode&&(!start||!$('loop').checked&&!end||$('include').checked&&!via)){show('请检查点位','请填写纬度、经度，例如 37.76, -122.417。',true);return}
+ if(!freeMode&&(!start||!$('loop').checked&&!end||$('include').checked&&!via)){show('请检查点位','请填写纬度、经度，例如 '+fmt(origins[source]||home.start)+'。',true);return}
  if(!edges.length){show('当前没有路网',canQuery()?'请先获取或导入所选区域的路网。':'请先选择已有路网或导入本地路网文件。',true);return}
  req={freeMode,autoLength,featureMode,broadMode:inFamily(),id:selected,budget:+$('budget').value,allowRepeat:!!$('allowRepeat').checked};
  if(!freeMode)Object.assign(req,{start,end,via});
@@ -817,7 +819,7 @@ function sample(initial=false){
  if(area(s.source)===false)return;showShape(s.id);$('km').value=s.km;$('start').value=fmt(s.start);
  $('loop').checked=!s.end;$('end').value=s.end?fmt(s.end):'';$('include').checked=!!s.via;$('via').value=s.via?fmt(s.via):'';
  $('budget').value=s.budget||660;$('tol').value='.05';$('allowRepeat').checked=false;points();
- if(initial&&db.startup&&isFree()&&noLength()&&$('featureMode').checked&&!inFamily()){
+ if(initial&&db.startup?.source===s.source&&db.startup.id===s.id&&isFree()&&noLength()&&$('featureMode').checked&&!inFamily()){
   req={freeMode:true,autoLength:true,featureMode:true,broadMode:false,id:s.id,budget:660,allowRepeat:false};
   result={...db.startup,options:db.startup.routes};
   display(0);$('runstate').textContent='预先生成的示例 · 点击生成可重新计算';
@@ -1037,7 +1039,7 @@ const refreshAtlas=(()=>{
 
 // Both columns are generated road traces. No points are added to the walks.
 function renderTrials(){
- const areaID=$('trialCity').value||'sf',records=db.comparison[areaID],reveal=!!$('trialLabels').checked;
+ const areaID=$('trialCity').value||home.source,records=db.comparison[areaID],reveal=!!$('trialLabels').checked;
  const left=records.filter(x=>x.standard.ok).length,right=records.filter(x=>x.broad.ok).length;
  $('trialStats').textContent='10 类各取首选，特征优先有 '+left+' 类达标，泛类有 '+right+' 类达标。达标按各自的几何条件判断。';
  const grid=$('trialGrid');grid.replaceChildren();
@@ -1066,7 +1068,7 @@ function renderTrials(){
  }
 }
 $('openTrials').onclick=()=>{
- $('trialCity').value=source==='Delft'?'Delft':'sf';$('trialLabels').checked=true;
+ $('trialCity').value=source==='sf'?'sf':home.source;$('trialLabels').checked=true;
  renderTrials();$('trials').showModal();$('trials').scrollTop=0
 };
 $('trialCity').onchange=$('trialLabels').onchange=renderTrials;
