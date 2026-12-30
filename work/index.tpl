@@ -148,7 +148,7 @@ body{font-size:16px}label,button{font-size:14px}
 <div id="startup" role="status">正在打开沿路画… 如果预览窗口没有反应，请下载文件并用 Safari 或 Chrome 打开。<noscript>此页面需要浏览器允许 JavaScript。</noscript></div>
 @@BOOT@@
 <header><h1><svg viewBox="0 0 44 44" width="38" height="38" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#006956"/><path d="M10 28L15 10L32 14L34 31L23 24L10 28Z" fill="none" stroke="#fff" stroke-width="2.8" stroke-linejoin="round"/><circle cx="23" cy="24" r="4" fill="#ff8758"/></svg>沿路画 <small>轮廓实验室</small></h1>
-<div class="line"><button id="samples">试试其他样例</button><button id="info">使用说明</button><a class="pdfGuide" href="https://yanningqiu.github.io/route-art/Route_Art_Guide.pdf?v=sf1" target="_blank" rel="noopener">图文指南 PDF</a><button id="shareLink">分享网页</button></div></header>
+<div class="line"><button id="samples">试试其他样例</button><button id="info">使用说明</button><a class="pdfGuide" href="https://yanningqiu.github.io/route-art/Route_Art_Guide.pdf?v=four1" target="_blank" rel="noopener">图文指南 PDF</a><button id="shareLink">分享网页</button></div></header>
 <div class="frame"><aside>
 <section><div class="line"><h2>规划跑步路线</h2><small>步行路网</small></div>
 <button id="choose"><span id="icon"></span><span><b id="chosen"></b><br><small>切换形状 · 共 103 类</small></span><span>⌄</span></button>
@@ -174,7 +174,7 @@ body{font-size:16px}label,button{font-size:14px}
 <section>
 <h3>路网与坐标</h3>
 <label for="source">数据范围</label>
-<select id="source"><option value="Delft">Delft · 代尔夫特及周边</option><option value="Rotterdam">Rotterdam · 鹿特丹及周边</option><option value="Den_Haag">Den Haag · 海牙及周边</option><option value="campus">荷兰 · TU Delft 校园</option><option value="city">Delft 历史街道 · 仅轮廓实验</option><option value="sf">旧金山 · 全市及周边</option><option value="custom">自选地区 · OSM 在线或导入</option></select>
+<select id="source"><option value="Delft">Delft · 代尔夫特及周边</option><option value="Rotterdam">Rotterdam · 鹿特丹及周边</option><option value="Den_Haag">Den Haag · 海牙及周边</option><option value="sf">旧金山 · 全市及周边</option><option value="custom">自选地区 · OSM 在线或导入</option></select>
 <div id="localInfo" hidden><button id="whole" aria-pressed="false">查看全市</button><small id="roadDate"></small><small id="boundsLegend" class="boundsLegend">蓝线为市界，路线可以跨界。</small></div>
 <div id="locationFields" hidden>
 <div id="pointMode"><button data-point="start" class="on">起点</button><button data-point="end">终点</button><button data-point="via">必经点</button></div>
@@ -230,8 +230,7 @@ body{font-size:16px}label,button{font-size:14px}
 <p>转弯按简化轨迹上超过 45° 的方向变化估算，与导航语音次数可能不同。点位、桥隧、临时交通管制和限行关系仍需核查。只适用于步行与跑步实验，未实现骑行或逐向导航。</p>
 <p>代尔夫特、鹿特丹、海牙和旧金山均内置了全市及周边的步行路网。点「查看全市」聚焦蓝线内的区域，点「范围」显示数据边界。旧金山覆盖半岛市区及湾内岛屿，蓝线按数据范围裁剪，部分岛屿与市区没有步行连接。想在特定街区规划时，可取消「区域内自由寻找」，放大地图选起点。路段按步行规则筛选，仍可能缺路。</p>
 <p>荷兰三城路网和市界来自 <a href="https://download.geofabrik.de/europe/netherlands/zuid-holland.html" target="_blank" rel="noopener">Geofabrik Zuid-Holland</a>，数据时间为 2026-12-28 21:21 UTC。旧金山路网及市界来自 <a href="https://download.bbbike.org/osm/bbbike/SanFrancisco/" target="_blank" rel="noopener">BBBike San Francisco</a>，数据时间为 2026-12-26 00:00 UTC。© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，数据库按 <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> 提供。地图按原始节点连接，未对路线作平滑或补线。</p>
-<p>其余内置数据也为离线快照。校园来自 <a href="https://github.com/averbraeck/dsol/tree/main/dsol-demo/src/main/resources/osm" target="_blank" rel="noopener">DSOL / TU Delft</a> 的历史截取，覆盖约 2.1 × 1.1 公里。Delft 历史街道样本来自 <a href="https://github.com/RafalKucharskiPK/MaaSSim/blob/master/data/graphs/Delft.graphml" target="_blank" rel="noopener">MaaSSim / Delft</a> 的历史街道中心线，不完整且没有行人权限，限图形研究，不提供轨迹文件。路网来自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a>，其衍生数据库按 ODbL 1.0 提供。</p>
-<p>其他地区支持带有节点与道路的 Overpass JSON，或点击联网查询。按起终点、必经点与里程上限估算应查询的区域，最多分 4 块串行加载。点击地图右上的「范围」可查看绿框与紫色虚框，分别表示数据来源的边界和建议的在线查询边界。自由寻找或不限里程时仅显示已有数据的范围。导入文件和历史道路仅按现有路段外框估计，框内也可能缺路。地图只绘制通过当前筛选的道路。公开服务可能超时或被浏览器拦截。只在主动查询时发送区域边界，可据此推断所选位置。页面不请求定位，也不上传轨迹。跑步范围较大时建议使用本地路网文件。</p></details></footer>
+<p>其他地区支持带有节点与道路的 Overpass JSON，或点击联网查询。按起终点、必经点与里程上限估算应查询的区域，最多分 4 块串行加载。点击地图右上的「范围」可查看绿框与紫色虚框，分别表示数据来源的边界和建议的在线查询边界。自由寻找或不限里程时仅显示已有数据的范围。导入文件的范围仅按现有路段外框估计，框内也可能缺路。地图只绘制通过当前筛选的道路。公开服务可能超时或被浏览器拦截。只在主动查询时发送区域边界，可据此推断所选位置。页面不请求定位，也不上传轨迹。跑步范围较大时建议使用本地路网文件。</p></details></footer>
 <dialog id="trials" aria-labelledby="trialsTitle">
 <div class="line"><h2 id="trialsTitle">同一类，两种找法</h2><button id="closeTrials">关闭 ×</button></div>
 <div class="line"><select id="trialCity" aria-label="对比路网"><option value="Delft">Delft · 代尔夫特</option><option value="sf">旧金山 · 全市及周边</option></select><label><input id="trialLabels" type="checkbox" checked> 显示名称和姿态</label></div>

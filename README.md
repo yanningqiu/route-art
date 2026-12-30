@@ -1,6 +1,6 @@
 # 沿路画 · Route Art
 
-[打开网页](https://yanningqiu.github.io/route-art/) · [中文图文指南（PDF）](https://yanningqiu.github.io/route-art/Route_Art_Guide.pdf?v=sf1) · [查看六条示例](https://yanningqiu.github.io/route-art/routes.png)
+[打开网页](https://yanningqiu.github.io/route-art/) · [中文图文指南（PDF）](https://yanningqiu.github.io/route-art/Route_Art_Guide.pdf?v=four1) · [查看六条示例](https://yanningqiu.github.io/route-art/routes.png)
 
 选一个图形，让浏览器沿着步行路网寻找相似的跑步或散步路线。可以自由寻找起点和长度，也可以给定起点、终点、一个必经点与目标里程。
 
@@ -20,7 +20,7 @@
 
 程序把道路和路口组成网络，在多个位置、朝向和比例上放置轮廓。搜索会重点保留关键部位，例如鱼的尾柄、爱心的凹口。候选路线沿已有路段连接。接近目标时还会尝试替换局部路段，再检查长度、重走和轮廓误差。所有判断都在浏览器内完成。
 
-达标是几何筛选结果。路网可能不完整或已过时，出行前请自行核对过街点、通行权限和临时封闭情况。此工具不提供实时导航。历史街道样本仅供图形实验。
+达标是几何筛选结果。路网可能不完整或已过时，出行前请自行核对过街点、通行权限和临时封闭情况。此工具不提供实时导航。
 
 ## 数据与隐私
 
@@ -30,11 +30,11 @@
 
 - 代尔夫特、鹿特丹、海牙来自 [Geofabrik Zuid-Holland](https://download.geofabrik.de/europe/netherlands/zuid-holland.html)，快照时间 2026-12-28 21:21 UTC。
 - 旧金山使用 [BBBike San Francisco](https://download.bbbike.org/osm/bbbike/SanFrancisco/) 的 OSM 快照（2026-12-26 00:00 UTC），覆盖半岛市区、湾内岛屿和部分周边，共 296,946 个候选步行路段。蓝线是 [OSM 市界](https://www.openstreetmap.org/relation/111968) 在数据框内的范围。岛屿之间或与市区之间未必有步行连接。
-- TU Delft 校园使用 [DSOL 的校园样本](https://github.com/averbraeck/dsol/tree/main/dsol-demo/src/main/resources/osm)。
-- Delft 历史街道来自 [MaaSSim 的历史路网](https://github.com/RafalKucharskiPK/MaaSSim/blob/master/data/graphs/Delft.graphml)，行人通行信息不完整。
 
 前 100 个图形的轮廓来自项目提供的 SVG。以上 ODbL 说明仅针对路网及市界数据，原图形未另附开放许可。
 
 ## 本地构建
 
 使用 Node.js 24 执行 `node build.cjs`，生成的静态网页在 `docs/`。在项目根目录执行 `python3 -m http.server 8000 --directory docs`，然后在浏览器访问 localhost 的 8000 端口。算法在 [work/engine.js](work/engine.js)，类别特征在 [work/profiles.json](work/profiles.json)。无需地图密钥或后端服务器。
+
+执行 `node build.cjs Trail_Planner.html` 可同时生成独立离线版，内置四座城市的路网。执行 `node tests/sf.cjs` 可检查城市选项、旧金山覆盖与路线生成。

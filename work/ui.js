@@ -1,4 +1,4 @@
-/* Offline application. The numerical worker and all sample networks are embedded at build time. */
+/* Web builds fetch city networks on demand. Offline builds embed all four. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -8,8 +8,8 @@ const byID=Object.fromEntries(library.map(x=>[x.id,x]));
 const cityPresets=db.nlpresets||[];
 const home=cityPresets.find(x=>x.source==='Delft');
 const presets=[home,...cityPresets.filter(x=>x!==home),...db.presets],canvas=$('map'),c=canvas.getContext('2d');
-const origins={...Object.fromEntries(cityPresets.map(s=>[s.source,s.start])),sf:db.presets.find(x=>x.source==='sf').start,campus:[51.9998062,4.3738581],city:[52.01080086,4.35805662],custom:home.start};
-const networks={},labels={Delft:'Delft · 代尔夫特',Rotterdam:'Rotterdam · 鹿特丹',Den_Haag:'Den Haag · 海牙',sf:'旧金山 · 全市及周边',campus:'TU Delft 校园',city:'Delft · 仅轮廓实验',custom:'自行载入的路网'};
+const origins={...Object.fromEntries(cityPresets.map(s=>[s.source,s.start])),sf:db.presets.find(x=>x.source==='sf').start,custom:home.start};
+const labels={Delft:'Delft · 代尔夫特',Rotterdam:'Rotterdam · 鹿特丹',Den_Haag:'Den Haag · 海牙',sf:'旧金山 · 全市及周边',custom:'自行载入的路网'};
 let tiles=null,border=[];
 let source=home.source,edges=[],roads=[],F,selected=home.id,point='start',pos=-1,angles=false,overlay=false,comparing=false;
 let route=null,result=null,req=null,busy=false,worker=null,task=0,controller=null,loadID=0;
@@ -195,7 +195,7 @@ function paint(){
  $('maptitle').classList.toggle('preview',!!route&&!route.qualified);
  $('mapnote').textContent=angles?(overlay?'虚线为参考模板':'仅旋转，不平滑轨迹'):edges.length?(overlay?'北向上 · 虚线为参考模板':'北向上 · '+edges.length.toLocaleString()+' 个路段'):'请载入含节点和道路的路网';
  if(!angles&&route?.repeatM>0)$('mapnote').textContent='北向上 · 深红为重走路段'+(overlay?' · 虚线为模板':'');
- if(viewBox==='city')$('mapnote').textContent=source==='sf'?edges.length.toLocaleString()+' 个路段 · 蓝线为市界裁剪范围':'蓝线为市界 · 周边路段也可用于规划';
+ if(viewBox==='city')$('mapnote').textContent=source==='sf'?edges.length.toLocaleString()+' 个路段 · 蓝线为图内市界':'蓝线为市界 · 周边路段也可用于规划';
  else if(viewBox)$('mapnote').textContent='绿框为当前数据范围'+(requestedBox?' · 紫色虚框为建议范围':'');
  if(comparing&&route)$('mapnote').textContent='实线为方案 '+(result.options.indexOf(route)+1)+' · 虚线为其他方案'+(route.repeatM>0?' · 深红为重走路段':'');
 }
@@ -210,7 +210,7 @@ function cityButton(){
  if(tiles){
   const date=db.cities[source].asOf?.slice(0,10)||'2026-12-28';
   $('roadDate').textContent='离线路网 · '+date;
-  $('boundsLegend').textContent=source==='sf'?'蓝线为市界在数据范围内的部分。各岛与市区可能没有步行连接。':'蓝线为市界，路线可以跨界。';
+  $('boundsLegend').textContent=source==='sf'?'蓝线标出数据范围内的市界。部分岛屿与市区没有步行连接。':'蓝线为市界，路线可以跨界。';
  }
  $('whole').textContent=active?(route?'回到路线':'查看周边'):'查看全市';
  $('whole').classList.toggle('on',active);$('whole').setAttribute('aria-pressed',String(active))
@@ -354,7 +354,7 @@ function coverage(){
  $('extent').disabled=!edges.length;
  $('fetch').textContent=controller?'取消查询':(source==='custom'?'获取 OSM 步行路网':'用当前点位查询 OSM')+(plan?.tiles.length>1?' · '+plan.tiles.length+' 块':'');
 }
-function network(a,box=null,origin='离线样本'){
+function network(a,box=null,origin='文件路段外框'){
  tiles=null;border=[];edges=a;
  const at=edges.length?edges[0][2][0]:read('start')||origins[source];F=Trail.frame(at);roads=edges.map(e=>e[2].map(F.xy));
  loadedBox=edges.length?box||geoExtent():null;boxOrigin=origin;viewBox=false;
@@ -380,11 +380,10 @@ function selectArea(name,next){
  const unlock=()=>{waiting=false;$('go').disabled=!!controller;$('samples').disabled=false};
  unlock();
  const extra=db.files?.[name];
- if(!extra||db.cities[name]||networks[name]){next();return}
+ if(!extra||db.cities[name]){next();return}
  function accept(v){
   if(ticket!==switching)return;
-  if(name==='city'){if(!v?.length)throw Error('历史路网为空');networks.city=v}
-  else if(v?.bin&&v.border?.length)db.cities[name]=v;
+  if(v?.bin&&v.border?.length)db.cities[name]=v;
   else throw Error('数据缺失');
   unlock();next()
  }
@@ -420,22 +419,18 @@ function area(name,defaults=true){
  cancelLoad();source=name;$('source').value=source;
  const custom=source==='custom';
  $('live').hidden=false;
- $('warn').textContent=source==='city'?'仅街道中心线，缺少步行权限，禁用轨迹导出。':source==='campus'?'校园范围较小，建议先试简单轮廓。':'';
- if(!city&&!networks[source]&&!custom){
-  const packed=CityRoads.decode(db[source]);networks[source]=CityRoads.slice(packed,packed.box)
- }
+ $('warn').textContent='';
  if(defaults&&!custom){
   $('loop').checked=true;$('include').checked=false;point='start';points();$('via').value=$('end').value='';
-  $('start').value=fmt(origins[source]);$('km').value=source==='campus'?2:10;
-  if(source==='campus'&&!inFamily())showShape(102);
+  $('start').value=fmt(origins[source]);$('km').value=10;
  }
  if(city){
   F=city.xy;roads=[];roadLines=null;edges=city.data;tiles=city.draw;
   border=city.border;loadedBox=item.box;boxOrigin='全市及周边';footprint=bounds(corners(loadedBox));
   reset();viewBox='city';mode();return true
  }
- const boxes={campus:[51.995,4.355,52.005,4.386]};
- network(custom?[]:networks[source],boxes[source],name==='city'?'历史路段外框':'离线样本');
+ labels.custom='自行载入的路网';
+ network([]);
 }
 $('whole').onclick=()=>{
  if(!tiles)return;
@@ -497,7 +492,7 @@ function orientation(r){
  const degrees=(Math.round(r.rotation*180/Math.PI)%360+360)%360;
  return (r.mirrored?'镜像 · ':'')+'↻ '+degrees+'°';
 }
-function canExport(){return route?.qualified&&source!=='city'}
+function canExport(){return !!route?.qualified}
 function showMatch(r){
  const target=byID[req.id].zh;
  $('matchTitle').textContent=target+'在 '+library.length+' 类中排第 '+r.rank+' 名';
@@ -529,9 +524,8 @@ function display(i){
  if(route.form)note='泛类 · '+route.form+'。'+note;
  if(route.caution)note+=' '+route.caution;
  if(route.form&&!failed)note+=' 可以用「只看轨迹」检查轮廓。';
- if(source==='city')note+=' 此路网仅供图形实验，无法确认步行通行条件。';
  const how={anchor:'起点对齐',balanced:'轮廓对齐',repair:'局部换路',local:'邻近位置复搜',block:'街区换路'}[route.method];
- show(byID[req.id].zh+' · '+(closed?'环线':'点到点')+' · 方案 '+(i+1),note,failed||source==='city',(req.round?'第 '+(req.round+1)+' 轮 · ':'')+(how?how+' · ':'')+result.tried+' 次搜索尝试');
+ show(byID[req.id].zh+' · '+(closed?'环线':'点到点')+' · 方案 '+(i+1),note,failed,(req.round?'第 '+(req.round+1)+' 轮 · ':'')+(how?how+' · ':'')+result.tried+' 次搜索尝试');
  $('grade').hidden=false;$('grade').classList.toggle('preview',failed);
  $('grade').textContent=closest?'未达标 · 最接近':failed?'未达标 · 仅供对比':'达标';
  $('retryRepeat').hidden=!canRetry;
@@ -559,7 +553,7 @@ function display(i){
   b.onclick=()=>display(j);b.setAttribute('aria-pressed',String(i===j));$('choices').append(b);
  }
  $('gpx').disabled=$('geo').disabled=!canExport();
- $('advice').textContent=failed?'未达标，仅可保存预览图，请勿按图导航。':source==='city'?'未核验行人通行权限，仅可保存路线图。':'GPX 保留完整轨迹。出发前请复核现场通行条件。';
+ $('advice').textContent=failed?'未达标，仅可保存预览图，请勿按图导航。':'GPX 保留完整轨迹。出发前请复核现场通行条件。';
  const anchors=req.freeMode?'建议起点　'+$('originText').textContent:'点位偏移　'+result.snapped.map((s,k)=>k===1&&!req.end?'':['起点','终点','必经点'][k]+' '+s.offset.toFixed(1)+' m').filter(Boolean).join(' · ');
  $('meta').textContent=anchors+'　｜　模板方向 '+orientation(route)+'　｜　'+(req.broadMode?'泛类 · '+route.form:req.featureMode?'特征优先 · 120 点':'原版 · 60 点')+(result.windows?'　｜　已搜 '+result.windows+' 个片区':'');
  mode();refreshAtlas();

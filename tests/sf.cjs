@@ -7,7 +7,11 @@ const html=read('index.html');
 const db=JSON.parse(html.match(/<script[^>]+id="data"[^>]*>(.*?)<\/script>/s)[1]);
 assert.equal(db.startup.source,'Delft');
 assert.deepEqual(Object.keys(db.cities),['Delft']);
-assert(!db.sf);
+const cities=['Delft','Rotterdam','Den_Haag','sf'];
+assert.deepEqual(Object.keys(db.files),cities);
+assert([...db.nlpresets,...db.presets].every(p=>cities.includes(p.source)));
+assert(!db.sf&&!db.campus&&!db.city);
+assert(!/Mission 样本|TU Delft 校园|历史街道/.test(html));
 const sf=C.decode(JSON.parse(read(db.files.sf.split('?')[0])));
 assert.deepEqual(sf.border[0],sf.border.at(-1));
 // Check actual nearby edges, including areas outside the former Mission sample.
