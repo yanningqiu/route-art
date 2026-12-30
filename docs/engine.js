@@ -718,6 +718,54 @@ function gates(G,Q,m,dt,dw,smooth=false){
  if(!passed||here!==T||!es.length)return null;
  return {es,p,len:sum,c:0,variant:m.v,placement:m.model?m:null}
 }
+const TOPT={hw:6,lag:0.045,jump:2.5,cut:0.085,lab:1,band:0.02,steps:20000};
+// Joint search over (junction, progress along outline). Route and outline are
+// both charged for their mutual distance, so a tip cannot be skipped for free.
+function trace(G,Q,m,dt,smooth){
+ const p=guide(m,G),L=Q.km*1000,{adj,pos,S,T}=G,size=boundsOf(p).size,b=TOPT.band*size,ib=1/(b*b),cut=(TOPT.cut*size)**2,lagW=.022*(TOPT.lag*size)**2;
+ const gl=lengths(p).at(-1)/N,tc=smooth?min(130,L*.012):min(45,L*.004),lam=.3,maxLen=Q.autoLength?Infinity:L*1.35;
+ const heap=[],seen=new Map();let steps=0;
+ push(heap,{u:S,e:null,g:0,f:lam*gl*N,j:0,len:0,since:Infinity,prev:null});
+ while(heap.length&&steps++<TOPT.steps){
+  const z=pop(heap);
+  if(z.end)return {es:unwind(z),p,len:z.len,c:0,variant:m.v,placement:m.model?m:null};
+  const key=z.u*64+floor(z.j/2.5),c=seen.get(key)||0;if(c>=TOPT.lab)continue;seen.set(key,c+1);
+  for(const e of adj[z.u]){
+   const v=e.b,last=v===T;
+   if(!e.enable||z.e===e.rev||z.len+e.L>maxLen||last&&z.j<N*.6)continue;
+   const turn=z.e?angle(z.e.last,e.first):0;if(turn>2.91)continue;
+   let g=z.g+lam*e.L+(turn>.7854?tc+(z.since<35?1.2*tc+20:0):0)+(turn>2.18?L*.008:0),j=z.j,ok=true;
+   const adv=e.dl/gl;
+   for(let h=1;h<e.samp.length;h++){
+    const X=e.samp[h][0],Y=e.samp[h][1],stop=min(N,ceil(j+adv*2+TOPT.jump));
+    let skip=0,bestV=Infinity,bd=0,bs=0,t=j;
+    for(let q=min(N-1,floor(j));q<stop;q++){
+     const x=p[q][0],y=p[q][1],vx=p[q+1][0]-x,vy=p[q+1][1]-y;
+     const r=max(0,j-q,min(1,((X-x)*vx+(Y-y)*vy)/(vx*vx+vy*vy||1)));
+     const d=(x+r*vx-X)**2+(y+r*vy-Y)**2,lag=q+r-j-adv,val=d+lagW*lag*lag;
+     if(val<bestV){bestV=val;bd=d;bs=skip;t=q+r}
+     skip+=(p[q+1][0]-X)**2+(p[q+1][1]-Y)**2;
+    }
+    if(bd>cut){ok=false;break}
+    g+=(bd*e.dl+bs*gl)*ib;j=t
+   }
+   if(!ok)continue;
+   let loop=false;for(let q=z;q;q=q.prev)if(q.u===v&&!(last&&!q.prev)){loop=true;break}
+   if(loop)continue;
+   if(last){
+    if(j<N-8)continue;
+    for(let q=ceil(j);q<N;q++)g+=sq(p[q],pos[T])*gl*ib;
+    push(heap,{u:v,e,g,f:g,j,len:z.len+e.L,since:0,prev:z,end:true})
+   }else push(heap,{u:v,e,g,f:g+TOPT.hw*lam*gl*(N-j),j,len:z.len+e.L,since:(turn>.7854?0:z.since)+e.L,prev:z})
+  }
+ }
+ return null
+}
+function connect(G,Q,m,dt,dw,smooth){
+ if(!Q.freeMode||Q.allowRepeat||G.W!==undefined&&G.W!==G.S||G.S!==G.T||!Q.models)return gates(G,Q,m,dt,dw,smooth);
+ return trace(G,Q,m,dt,smooth)
+}
+
 function tuned(m,G,ratio){
  const a=G.pos[G.S];return {...m,c:m.c*ratio,s:m.s*ratio,tx:a[0]+(m.tx-a[0])*ratio,ty:a[1]+(m.ty-a[1])*ratio,scale:m.scale*ratio}
 }
@@ -1803,7 +1851,7 @@ function polish(G,Q,pool,dt,dw,evaluate,passed,eligible,target){
     tx:X-c*x+s*y*base.flip,ty:Y-s*x-c*y*base.flip,focus:step%3!==2,precise:(step+gen)%3!==2};
    for(let j=0;j<2&&trials<end;j++){
     trials++;
-    const b=gates(G,Q,m,dt,dw,(step+gen)%2===0);
+    const b=connect(G,Q,m,dt,dw,(step+gen)%2===0);
     if(!b)break;
     if(!Q.autoLength&&abs(b.len/L-1)>Q.tol){
      if(!closed||abs(b.len/L-1)>.25)break;
@@ -1862,9 +1910,11 @@ function oneScale(edges,shapes,req,progress){
   if(Q.freeMode)G.S=G.T=S=T=seeds[i].at;
   let m;
   for(const smooth of [true,false]){
+   // Dense networks fill the pool quickly; the second style then adds little.
+   if(!smooth&&Q.freeMode&&Q.models&&!Q.allowRepeat&&pool.size>=120)break;
    m=seeds[i];
   for(let iter=0;iter<3;iter++){
-   const a=gates(G,Q,m,dt,dw,smooth);if(!a)break;
+   const a=connect(G,Q,m,dt,dw,smooth);if(!a)break;
    if(Q.autoLength||abs(a.len/L-1)<=Q.tol){candidates.push(a);break}
    // Save off-distance walks only as a last resort. Do not mix them into
    // the accepted search or let them displace a length-compliant candidate.
