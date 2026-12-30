@@ -148,7 +148,7 @@ body{font-size:16px}label,button{font-size:14px}
 <div id="startup" role="status">正在打开沿路画… 如果预览窗口没有反应，请下载文件并用 Safari 或 Chrome 打开。<noscript>此页面需要浏览器允许 JavaScript。</noscript></div>
 @@BOOT@@
 <header><h1><svg viewBox="0 0 44 44" width="38" height="38" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#006956"/><path d="M10 28L15 10L32 14L34 31L23 24L10 28Z" fill="none" stroke="#fff" stroke-width="2.8" stroke-linejoin="round"/><circle cx="23" cy="24" r="4" fill="#ff8758"/></svg>沿路画 <small>轮廓实验室</small></h1>
-<div class="line"><button id="samples">试试其他样例</button><button id="info">使用说明</button><a class="pdfGuide" href="https://yanningqiu.github.io/route-art/Route_Art_Guide.pdf" target="_blank" rel="noopener">图文指南 PDF</a><button id="shareLink">分享网页</button></div></header>
+<div class="line"><button id="samples">试试其他样例</button><button id="info">使用说明</button><a class="pdfGuide" href="https://yanningqiu.github.io/route-art/Route_Art_Guide.pdf?v=sf1" target="_blank" rel="noopener">图文指南 PDF</a><button id="shareLink">分享网页</button></div></header>
 <div class="frame"><aside>
 <section><div class="line"><h2>规划跑步路线</h2><small>步行路网</small></div>
 <button id="choose"><span id="icon"></span><span><b id="chosen"></b><br><small>切换形状 · 共 103 类</small></span><span>⌄</span></button>
@@ -174,8 +174,8 @@ body{font-size:16px}label,button{font-size:14px}
 <section>
 <h3>路网与坐标</h3>
 <label for="source">数据范围</label>
-<select id="source"><option value="Delft">Delft · 代尔夫特及周边</option><option value="Rotterdam">Rotterdam · 鹿特丹及周边</option><option value="Den_Haag">Den Haag · 海牙及周边</option><option value="campus">荷兰 · TU Delft 校园</option><option value="city">Delft 历史街道 · 仅轮廓实验</option><option value="sf">旧金山 · Mission 样本</option><option value="custom">自选地区 · OSM 在线或导入</option></select>
-<div id="localInfo" hidden><button id="whole" aria-pressed="false">查看全市</button><small>离线路网 · 2026-12-28</small><small class="boundsLegend">蓝线为市界，路线可以跨界。</small></div>
+<select id="source"><option value="Delft">Delft · 代尔夫特及周边</option><option value="Rotterdam">Rotterdam · 鹿特丹及周边</option><option value="Den_Haag">Den Haag · 海牙及周边</option><option value="campus">荷兰 · TU Delft 校园</option><option value="city">Delft 历史街道 · 仅轮廓实验</option><option value="sf">旧金山 · 全市及周边</option><option value="custom">自选地区 · OSM 在线或导入</option></select>
+<div id="localInfo" hidden><button id="whole" aria-pressed="false">查看全市</button><small id="roadDate"></small><small id="boundsLegend" class="boundsLegend">蓝线为市界，路线可以跨界。</small></div>
 <div id="locationFields" hidden>
 <div id="pointMode"><button data-point="start" class="on">起点</button><button data-point="end">终点</button><button data-point="via">必经点</button></div>
 <small>点选地图或输入纬度、经度，允许偏移 35 m。</small>
@@ -218,7 +218,7 @@ body{font-size:16px}label,button{font-size:14px}
 <p id="meta"></p></div></article>
 </main></div>
 <footer><p class="links"><a href="https://github.com/yanningqiu/route-art" target="_blank" rel="noopener">GitHub</a> <a href="https://yanningqiu.github.io/route-art/routes.png" target="_blank" rel="noopener">查看六条示例</a></p>基于 OSM 的实验性路线规划。形状排序为几何估计。请在出发前核实路况、过街位置和通行规定。<details id="manual"><summary>操作、算法与数据来源</summary>
-<p>首次打开默认选择 Delft · 代尔夫特及周边，显示预先计算的 4.16 km 爱心环线。点击「生成路线」开始计算。默认在已载入的路网内自由寻找环线，并自动尝试多种长度。三座荷兰城市先按路口密度挑选片区，再在片区内寻找市界内的起点，路线可以跨界。快速、标准、深入搜索分别先看 1、2、3 个候选片区。普通特征模式在标准或深入搜索仍未达标时，还会尝试额外的放置方案。每个方案有自己的建议起点。点击「锁定此起点」把它填入坐标栏，再生成可从此处出发的方案。自由搜索时地图点击不会改动点位。</p>
+<p>首次打开默认选择 Delft · 代尔夫特及周边，显示预先计算的 4.16 km 爱心环线。点击「生成路线」开始计算。默认在已载入的路网内自由寻找环线，并自动尝试多种长度。四座城市先按路口密度挑选片区，再从片区中选择市界内的起点，路线可以跨界。快速、标准、深入搜索分别先看 1、2、3 个候选片区。普通特征模式在标准或深入搜索仍未达标时，还会尝试额外的放置方案。每个方案有自己的建议起点。点击「锁定此起点」把它填入坐标栏，再生成可从此处出发的方案。自由搜索时地图点击不会改动点位。</p>
 <p>起点和里程可以分别指定。取消「区域内自由寻找」后可固定起终点、选择必经点。取消「不限里程」后可指定目标距离和容差。不限里程按路网和形状尝试 3、6 或 11 个参考尺度，最终不按目标公里数筛选。搜索量和路网范围有限，可能遗漏其他长度或位置。需要联网获取路网时，两项都应取消。路网载入后可重新开启任一选项。</p>
 <p>「泛类搜索」适用于狗、猫、兔子、鸭、鱼、蝴蝶、树、爱心、汽车和房子。每类用原图及三个独立标注的新轮廓，允许横向伸缩和局部比例变化。核心点要保持间距与先后位置，还会检查相似类别。相较普通模式，允许更大的局部偏差，密集转弯会提示，过多时仍仅预览。换到其他类别会自动退出泛类模式。</p>
 <p>「轮廓图鉴」展示各图形的主要识别部位、可简化处和易混淆的轮廓。模拟简化不会改动实际轨迹。特征优先模式用 120 个采样点比较整体轮廓，并评估各部位的偏移与弯折。原版按 60 点比较整体轮廓。两者的几何误差不代表人眼识别率。</p>
@@ -228,13 +228,13 @@ body{font-size:16px}label,button{font-size:14px}
 <p>默认不重走。勾选「允许重走」后仍优先找不重走的路线。沿同一路段再次经过时，无论方向，都会计入重走里程。比如 10 km 路线中有 500 m 原路返回，重走占比就是 5%。北向地图用深红色标出重走路段，GPX 保留每趟轨迹。重走距离不得超过实际全程的 25%。</p>
 <p>先按目标轮廓的整体误差、关键转角、里程和路线条件筛选方案。选定方案后，再把轨迹与 103 类图形比较。轮廓误差是统一位置、大小和主轴方向后的双向 Chamfer 距离，越接近 0 越像。完整排名用于对照。泛类另行检查最易混淆的几类，如果其他类别的误差比目标低 0.006 以上，会降为预览。</p>
 <p>转弯按简化轨迹上超过 45° 的方向变化估算，与导航语音次数可能不同。点位、桥隧、临时交通管制和限行关系仍需核查。只适用于步行与跑步实验，未实现骑行或逐向导航。</p>
-<p>代尔夫特、鹿特丹、海牙三个离线区域覆盖各自市界和部分周边。蓝线为市界，仅供辨认，不限制路线跨界。点「查看全市」聚焦市界，「范围」显示已加载的数据边界。固定点位时可放大地图选点。三城按步行规则筛选了候选路段，仍可能缺路。</p>
-<p>三城路网和市界来自 <a href="https://download.geofabrik.de/europe/netherlands/zuid-holland.html" target="_blank" rel="noopener">Geofabrik Zuid-Holland</a>，数据时间为 2026-12-28 21:21 UTC。© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，数据库按 <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> 提供。地图按原始节点连接，未对路线作平滑或补线。</p>
-<p>其余内置数据也为离线快照。旧金山来自 <a href="https://github.com/roy-pyke/Flow/tree/main/data/demo" target="_blank" rel="noopener">Flow / Mission</a> 2026-09-17 的 Overpass 步行样本。校园来自 <a href="https://github.com/averbraeck/dsol/tree/main/dsol-demo/src/main/resources/osm" target="_blank" rel="noopener">DSOL / TU Delft</a> 的历史截取，覆盖约 2.1 × 1.1 公里。Delft 历史街道样本来自 <a href="https://github.com/RafalKucharskiPK/MaaSSim/blob/master/data/graphs/Delft.graphml" target="_blank" rel="noopener">MaaSSim / Delft</a> 的历史街道中心线，不完整且没有行人权限，限图形研究，不提供轨迹文件。路网来自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a>，其衍生数据库按 ODbL 1.0 提供。</p>
+<p>代尔夫特、鹿特丹、海牙和旧金山均内置了全市及周边的步行路网。点「查看全市」聚焦蓝线内的区域，点「范围」显示数据边界。旧金山覆盖半岛市区及湾内岛屿，蓝线按数据范围裁剪，部分岛屿与市区没有步行连接。想在特定街区规划时，可取消「区域内自由寻找」，放大地图选起点。路段按步行规则筛选，仍可能缺路。</p>
+<p>荷兰三城路网和市界来自 <a href="https://download.geofabrik.de/europe/netherlands/zuid-holland.html" target="_blank" rel="noopener">Geofabrik Zuid-Holland</a>，数据时间为 2026-12-28 21:21 UTC。旧金山路网及市界来自 <a href="https://download.bbbike.org/osm/bbbike/SanFrancisco/" target="_blank" rel="noopener">BBBike San Francisco</a>，数据时间为 2026-12-26 00:00 UTC。© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，数据库按 <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a> 提供。地图按原始节点连接，未对路线作平滑或补线。</p>
+<p>其余内置数据也为离线快照。校园来自 <a href="https://github.com/averbraeck/dsol/tree/main/dsol-demo/src/main/resources/osm" target="_blank" rel="noopener">DSOL / TU Delft</a> 的历史截取，覆盖约 2.1 × 1.1 公里。Delft 历史街道样本来自 <a href="https://github.com/RafalKucharskiPK/MaaSSim/blob/master/data/graphs/Delft.graphml" target="_blank" rel="noopener">MaaSSim / Delft</a> 的历史街道中心线，不完整且没有行人权限，限图形研究，不提供轨迹文件。路网来自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a>，其衍生数据库按 ODbL 1.0 提供。</p>
 <p>其他地区支持带有节点与道路的 Overpass JSON，或点击联网查询。按起终点、必经点与里程上限估算应查询的区域，最多分 4 块串行加载。点击地图右上的「范围」可查看绿框与紫色虚框，分别表示数据来源的边界和建议的在线查询边界。自由寻找或不限里程时仅显示已有数据的范围。导入文件和历史道路仅按现有路段外框估计，框内也可能缺路。地图只绘制通过当前筛选的道路。公开服务可能超时或被浏览器拦截。只在主动查询时发送区域边界，可据此推断所选位置。页面不请求定位，也不上传轨迹。跑步范围较大时建议使用本地路网文件。</p></details></footer>
 <dialog id="trials" aria-labelledby="trialsTitle">
 <div class="line"><h2 id="trialsTitle">同一类，两种找法</h2><button id="closeTrials">关闭 ×</button></div>
-<div class="line"><select id="trialCity" aria-label="对比路网"><option value="Delft">Delft · 代尔夫特</option><option value="sf">旧金山 · Mission</option></select><label><input id="trialLabels" type="checkbox" checked> 显示名称和姿态</label></div>
+<div class="line"><select id="trialCity" aria-label="对比路网"><option value="Delft">Delft · 代尔夫特</option><option value="sf">旧金山 · 全市及周边</option></select><label><input id="trialLabels" type="checkbox" checked> 显示名称和姿态</label></div>
 <p id="trialStats"></p>
 <p>两边均为沿路生成的轨迹，已旋转、等比缩放。标准搜索量，自由选点，不限里程，不重走。点任一图可按相同条件重新搜索。隐藏名称后，可以先试着辨认轮廓。</p>
 <div id="trialGrid"></div>

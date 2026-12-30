@@ -1,6 +1,6 @@
 # 沿路画 · Route Art
 
-[打开网页](https://yanningqiu.github.io/route-art/) · [中文图文指南（PDF）](https://yanningqiu.github.io/route-art/Route_Art_Guide.pdf) · [查看六条示例](https://yanningqiu.github.io/route-art/routes.png)
+[打开网页](https://yanningqiu.github.io/route-art/) · [中文图文指南（PDF）](https://yanningqiu.github.io/route-art/Route_Art_Guide.pdf?v=sf1) · [查看六条示例](https://yanningqiu.github.io/route-art/routes.png)
 
 选一个图形，让浏览器沿着步行路网寻找相似的跑步或散步路线。可以自由寻找起点和长度，也可以给定起点、终点、一个必经点与目标里程。
 
@@ -11,6 +11,8 @@
 1. 打开网页，默认显示 Delft · 代尔夫特及周边的 4.16 km 爱心环线。点形状卡可换图形。
 2. 保留「区域内自由寻找」和「不限里程」，点「生成路线」。
 3. 点「只看轨迹」看图形，再切回「北向地图」检查走向。有达标路线时，可以导出 GPX 或 GeoJSON。
+
+想在旧金山规划路线，在「数据范围」选择「旧金山 · 全市及周边」。自由寻找会先从全市挑选路口较密的片区。若要在指定街区起跑，取消「区域内自由寻找」后放大地图选点。
 
 共 103 类图形。「泛类搜索」支持狗、猫、兔子、鸭、鱼、蝴蝶、树、爱心、汽车和房子。没有通过时可点「继续搜索」换一批方案。
 
@@ -27,7 +29,7 @@
 路网及市界 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，衍生数据库按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。可在 [work/data](work/data) 获取网页所用的本地数据，[local.js](work/local.js) 包含解码和切片方法。
 
 - 代尔夫特、鹿特丹、海牙来自 [Geofabrik Zuid-Holland](https://download.geofabrik.de/europe/netherlands/zuid-holland.html)，快照时间 2026-12-28 21:21 UTC。
-- 旧金山 Mission 使用 [Flow 示例数据](https://github.com/roy-pyke/Flow/tree/main/data/demo)。
+- 旧金山使用 [BBBike San Francisco](https://download.bbbike.org/osm/bbbike/SanFrancisco/) 的 OSM 快照（2026-12-26 00:00 UTC），覆盖半岛市区、湾内岛屿和部分周边，共 296,946 个候选步行路段。蓝线是 [OSM 市界](https://www.openstreetmap.org/relation/111968) 在数据框内的范围。岛屿之间或与市区之间未必有步行连接。
 - TU Delft 校园使用 [DSOL 的校园样本](https://github.com/averbraeck/dsol/tree/main/dsol-demo/src/main/resources/osm)。
 - Delft 历史街道来自 [MaaSSim 的历史路网](https://github.com/RafalKucharskiPK/MaaSSim/blob/master/data/graphs/Delft.graphml)，行人通行信息不完整。
 
