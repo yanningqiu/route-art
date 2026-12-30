@@ -25,7 +25,7 @@ const webDB={...db,cities:{Delft:delft},files:{...files,sf:files.sf+'?v=20261226
 for(const online of [true,false]){
  let html=page.replace('@@JSON@@',()=>encode({...(online?webDB:db),online})).replace('@@REGIONS@@',()=>online?'':regions.join('\n'));
  if(online){
-  html=html.replace('@@BOOT@@','<script src="boot.js"></script>').replace('<script id="engine">@@ENGINE@@</script>','<script id="engine" src="engine.js"></script>').replace('<script>@@UI@@</script>','<script src="app.js?v=four1"></script>').replace('正在打开沿路画… 如果预览窗口没有反应，请下载文件并用 Safari 或 Chrome 打开。','正在打开沿路画…').replace('离线路网 · 2026-12-28','本地计算 · 2026-12-28').replace('三个离线区域覆盖','Delft 随首页载入，其他两个区域按需载入，覆盖').replace('只在主动查询时发送区域边界','切换地区时可能加载相应的静态路网。只在主动查询 OSM 时发送区域边界');
+  html=html.replace('@@BOOT@@','<script src="boot.js"></script>').replace('<script id="engine">@@ENGINE@@</script>','<script id="engine" src="engine.js?v=rotate1"></script>').replace('<script>@@UI@@</script>','<script src="app.js?v=rotate1"></script>').replace('正在打开沿路画… 如果预览窗口没有反应，请下载文件并用 Safari 或 Chrome 打开。','正在打开沿路画…').replace('离线路网 · 2026-12-28','本地计算 · 2026-12-28').replace('三个离线区域覆盖','Delft 随首页载入，其他两个区域按需载入，覆盖').replace('只在主动查询时发送区域边界','切换地区时可能加载相应的静态路网。只在主动查询 OSM 时发送区域边界');
   write('engine.js',engine+'\n'+worker);write('boot.js',boot);write('app.js',ui);
  }else html=html.replace('@@BOOT@@',()=>'<script>'+boot+'</script>').replace('@@ENGINE@@',()=>engine).replace('@@UI@@',()=>ui);
  const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(x=>x[1]);

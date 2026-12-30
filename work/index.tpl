@@ -46,7 +46,17 @@ content,main{display:block;min-width:0}.mapbox{position:relative;overflow:hidden
 .float,.z{position:absolute;background:rgba(255,255,255,.96);box-shadow:0 2px 12px #19403413;border-radius:10px}
 .float{top:15px;left:15px;padding:9px 14px;font-size:14px;max-width:calc(100% - 85px);pointer-events:none}
 .float small{display:block;font-size:12px}.z{right:15px;top:15px;display:grid;overflow:hidden}.z button{border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:20px;min-width:43px;padding:4px 8px}
-#fit{font-size:13px}.credit{position:absolute;bottom:0;right:0;font-size:11px;padding:3px 7px;background:#ffffffeb}.toggles{position:absolute;bottom:22px;left:14px;display:flex;gap:6px}.toggles button{font-size:13px;padding:5px 10px;min-height:34px}
+#fit{font-size:13px}.credit{position:absolute;bottom:0;right:0;font-size:11px;padding:3px 7px;background:#ffffffeb}
+.mapview{position:relative}
+.maptools,.toggles,.bearing{display:flex;align-items:center}
+.maptools{flex-wrap:wrap;gap:7px 18px;padding:10px 12px;border-top:1px solid var(--line);background:#fff}
+.toggles{gap:5px;flex:0 1 auto}
+.toggles button{font-size:13px;padding:6px 10px;min-height:36px;white-space:nowrap}
+.bearing{flex:1 0 202px;gap:10px;margin:0;color:var(--ink)}
+.bearing span{font-size:13px;white-space:nowrap}
+#turn{padding:0;margin:0;min-width:60px;flex:1;height:32px;min-height:32px;accent-color:var(--sea);cursor:pointer}
+#bearing{color:var(--sea);min-width:46px;font-size:13px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+
 article{margin-top:15px;padding:18px 22px}.pale{background:#f9fbf6}
 #status{font-size:14px;color:var(--sub);line-height:1.75}#status.err{color:#ae3c1b}
 #bar{height:5px;width:100%;margin-top:6px;accent-color:var(--sea)}
@@ -70,7 +80,13 @@ dialog::backdrop{background:#122c2dd4}#library{display:grid;grid-template-column
 @media(max-width:1050px){.frame{grid-template-columns:289px minmax(0,1fr);gap:12px}.routeCard{display:block;text-align:center;padding:7px}.routeCard svg{height:56px}aside{padding:16px}article{padding:15px}}
 @media(max-width:760px){.frame{grid-template-columns:1fr}header{height:auto;padding-top:14px;padding-bottom:14px}h1{font-size:20px}h1 small{display:none}header button{font-size:12px;padding:5px 8px;min-height:33px}#map{height:405px}#library{grid-template-columns:repeat(3,minmax(0,1fr))}#choices{gap:6px}.routeCard b{font-size:14px}.routeCard small{font-size:11px}.actions .sub{flex-basis:100%}.float{font-size:12px}.routeCard svg{height:53px}.line{gap:5px}input:not([type=checkbox]),select{font-size:16px}#facts{gap:12px 22px}#facts b{font-size:18px}}
 @media(min-width:761px){aside section:last-child{position:sticky;bottom:0;background:#fff;padding-bottom:8px;z-index:1}main{align-self:start;position:sticky;top:8px}}
-@media(max-width:480px){.toggles{left:6px;right:6px;gap:4px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.toggles button{padding:5px 1px;font-size:12px}.routeCard .badge{font-size:11px;padding:2px 4px}#choices .routeCard{padding:6px 3px}}
+@media(max-width:1100px){
+ .toggles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:4px}
+ .toggles button{padding:5px 1px;font-size:13px}
+ .maptools{padding:8px;gap:5px}
+ .bearing{padding:0 5px}
+}
+@media(max-width:480px){.toggles button{font-size:12px}.routeCard .badge{font-size:11px;padding:2px 4px}#choices .routeCard{padding:6px 3px}}
 @media(max-height:840px) and (min-width:761px){#map{height:clamp(345px,52vh,500px)}header{height:70px}aside section+section{padding-top:10px;margin-top:10px}#choose svg{height:44px}}
 #extent{font-size:13px}#coverage{margin-bottom:6px;color:var(--sea)}#coverage.outside{color:#884322}#live .sub{font-size:12px;line-height:1.55}
 @media(min-width:761px){aside section:last-child{position:static}main{max-height:unset}}
@@ -148,7 +164,7 @@ body{font-size:16px}label,button{font-size:14px}
 <div id="startup" role="status">正在打开沿路画… 如果预览窗口没有反应，请下载文件并用 Safari 或 Chrome 打开。<noscript>此页面需要浏览器允许 JavaScript。</noscript></div>
 @@BOOT@@
 <header><h1><svg viewBox="0 0 44 44" width="38" height="38" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#006956"/><path d="M10 28L15 10L32 14L34 31L23 24L10 28Z" fill="none" stroke="#fff" stroke-width="2.8" stroke-linejoin="round"/><circle cx="23" cy="24" r="4" fill="#ff8758"/></svg>沿路画 <small>轮廓实验室</small></h1>
-<div class="line"><button id="samples">试试其他样例</button><button id="info">使用说明</button><a class="pdfGuide" href="https://yanningqiu.github.io/route-art/Route_Art_Guide.pdf?v=four1" target="_blank" rel="noopener">图文指南 PDF</a><button id="shareLink">分享网页</button></div></header>
+<div class="line"><button id="samples">试试其他样例</button><button id="info">使用说明</button><a class="pdfGuide" href="https://yanningqiu.github.io/route-art/Route_Art_Guide.pdf?v=rotate1" target="_blank" rel="noopener">图文指南 PDF</a><button id="shareLink">分享网页</button></div></header>
 <div class="frame"><aside>
 <section><div class="line"><h2>规划跑步路线</h2><small>步行路网</small></div>
 <button id="choose"><span id="icon"></span><span><b id="chosen"></b><br><small>切换形状 · 共 103 类</small></span><span>⌄</span></button>
@@ -198,11 +214,22 @@ body{font-size:16px}label,button{font-size:14px}
 <p class="sub" style="margin-top:9px">优先展示达标路线，最多保留三种方案。首次未达标时，特征优先和泛类模式会自动调整位置并尝试局部换路。</p></section>
 </aside>
 <main><div class="mapbox" id="mapbox">
-<canvas id="map" aria-label="道路与生成路线。可拖动、缩放或点选位置。"></canvas>
+<div class="mapview">
+<canvas id="map" aria-label="道路与生成路线。可拖动、缩放或点选位置。下方滑杆可旋转地图。"></canvas>
 <div class="float"><b id="maptitle">路网</b><small id="mapnote"></small></div>
 <div class="z"><button id="zin" aria-label="放大">+</button><button id="zout" aria-label="缩小">−</button><button id="fit">全览</button><button id="extent" aria-pressed="false">范围</button></div>
-<div class="toggles"><button id="north" class="on">北向地图</button><button id="art">只看轨迹</button><button id="guide">对照模板</button><button id="compare" aria-pressed="false" disabled>对比位置</button></div>
 <div class="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · ODbL</div>
+</div>
+<div class="maptools">
+<div class="toggles">
+<button id="upright" aria-pressed="false" title="按当前图形的方向摆正地图和轨迹">图形朝上</button>
+<button id="north" class="on" aria-pressed="true" title="恢复正北朝上">北向地图</button>
+<button id="art" aria-pressed="false" title="隐藏或显示街道">只看轨迹</button>
+<button id="guide" aria-pressed="false">对照模板</button>
+<button id="compare" aria-pressed="false" disabled>对比位置</button>
+</div>
+<label class="bearing" for="turn"><span>旋转</span><input id="turn" type="range" min="-180" max="180" step="1" value="0" aria-label="旋转地图" title="相对北向旋转，正数为顺时针"><output id="bearing" for="turn">0°</output></label>
+</div>
 </div>
 <article><div class="line"><div class="line"><h2 id="heading">计算中</h2><span id="grade" hidden></span></div><span id="runstate"></span></div>
 <p id="status" role="status" aria-live="polite"></p>
@@ -218,14 +245,15 @@ body{font-size:16px}label,button{font-size:14px}
 <p id="meta"></p></div></article>
 </main></div>
 <footer><p class="links"><a href="https://github.com/yanningqiu/route-art" target="_blank" rel="noopener">GitHub</a> <a href="https://yanningqiu.github.io/route-art/routes.png" target="_blank" rel="noopener">查看六条示例</a></p>基于 OSM 的实验性路线规划。形状排序为几何估计。请在出发前核实路况、过街位置和通行规定。<details id="manual"><summary>操作、算法与数据来源</summary>
-<p>首次打开默认选择 Delft · 代尔夫特及周边，显示预先计算的 4.16 km 爱心环线。点击「生成路线」开始计算。默认在已载入的路网内自由寻找环线，并自动尝试多种长度。四座城市先按路口密度挑选片区，再从片区中选择市界内的起点，路线可以跨界。快速、标准、深入搜索分别先看 1、2、3 个候选片区。普通特征模式在标准或深入搜索仍未达标时，还会尝试额外的放置方案。每个方案有自己的建议起点。点击「锁定此起点」把它填入坐标栏，再生成可从此处出发的方案。自由搜索时地图点击不会改动点位。</p>
+<p>首次打开默认选择 Delft · 代尔夫特及周边，显示预先计算的 3.72 km 爱心环线。首屏选取关键部位误差最小的达标示例，实际搜索还会考虑转弯等因素。点击「生成路线」开始计算。默认在已载入的路网内自由寻找环线，并自动尝试多种长度。四座城市先按路口密度挑选片区，再从片区中选择市界内的起点，路线可以跨界。快速、标准、深入搜索分别先看 1、2、3 个候选片区。普通特征模式在标准或深入搜索仍未达标时，还会尝试额外的放置方案。每个方案有自己的建议起点。点击「锁定此起点」把它填入坐标栏，再生成可从此处出发的方案。自由搜索时地图点击不会改动点位。</p>
 <p>起点和里程可以分别指定。取消「区域内自由寻找」后可固定起终点、选择必经点。取消「不限里程」后可指定目标距离和容差。不限里程按路网和形状尝试 3、6 或 11 个参考尺度，最终不按目标公里数筛选。搜索量和路网范围有限，可能遗漏其他长度或位置。需要联网获取路网时，两项都应取消。路网载入后可重新开启任一选项。</p>
 <p>「泛类搜索」适用于狗、猫、兔子、鸭、鱼、蝴蝶、树、爱心、汽车和房子。每类用原图及三个独立标注的新轮廓，允许横向伸缩和局部比例变化。核心点要保持间距与先后位置，还会检查相似类别。相较普通模式，允许更大的局部偏差，密集转弯会提示，过多时仍仅预览。换到其他类别会自动退出泛类模式。</p>
 <p>「轮廓图鉴」展示各图形的主要识别部位、可简化处和易混淆的轮廓。模拟简化不会改动实际轨迹。特征优先模式用 120 个采样点比较整体轮廓，并评估各部位的偏移与弯折。原版按 60 点比较整体轮廓。两者的几何误差不代表人眼识别率。</p>
 <p>指定点位时，可以在地图单击设置所选点，拖动平移，滚轮缩放。蓝绿色圆点表示起点，独立终点为深蓝色，必经点为紫色。可把起点设成图形必须经过的地方，生成回到原点的路线。每个坐标只接受 35 米内最近的有效路段。结果列出偏移，未验证点与路段间是否有围栏、河道等阻隔。</p>
-<p>点击方案卡切换轨迹。缩略图统一北向、比例和范围，绿点为起点。角度表示模板相对原始朝向的顺时针旋转，镜像时先左右翻转。选择「对比位置」可同时查看所有方案，实线表示当前选择，虚线表示其他方案。「对照模板」切换为模板虚线。「只看轨迹」把实际线条转正，不改动转弯和比例。</p>
+<p>搜索会尝试不同的朝向和镜像，图形倾斜或倒置不会被扣分。地图默认「图形朝上」，街道、起终点和轨迹会一起转正。拖动「旋转」滑杆可向左或向右转 180°，红色指针指北。点「北向地图」恢复北朝上。视角只影响显示和保存的路线图，GPX 和 GeoJSON 始终使用真实坐标。</p>
+<p>点击方案卡切换轨迹。缩略图各自转正并缩放，绿点为起点。卡片上的角度表示模板在北向地图上的顺时针转角，镜像时先左右翻转。「对比位置」会将所有方案按同一个方向画到地图上，实线表示当前选择，虚线表示其他方案。「对照模板」切换参考虚线。「只看轨迹」隐藏街道，再点一次可恢复。</p>
 <p>如果没有达标路线，点「继续搜索」可在相同条件下尝试新的角度、位置和路径，并保留最接近的方案。「换姿态搜」切换到泛类，沿用当前点位、里程和重走设置。未达标的路线只能保存带提示的图片。地图对比线和模板不会写入导出文件。跟随原始轨迹时，避免让导航软件重算最短路。</p>
-<p>默认不重走。勾选「允许重走」后仍优先找不重走的路线。沿同一路段再次经过时，无论方向，都会计入重走里程。比如 10 km 路线中有 500 m 原路返回，重走占比就是 5%。北向地图用深红色标出重走路段，GPX 保留每趟轨迹。重走距离不得超过实际全程的 25%。</p>
+<p>默认不重走。勾选「允许重走」后仍优先找不重走的路线。沿同一路段再次经过时，无论方向，都会计入重走里程。比如 10 km 路线中有 500 m 原路返回，重走占比就是 5%。地图用深红色标出重走路段，GPX 保留每趟轨迹。重走距离不得超过实际全程的 25%。</p>
 <p>先按目标轮廓的整体误差、关键转角、里程和路线条件筛选方案。选定方案后，再把轨迹与 103 类图形比较。轮廓误差是统一位置、大小和主轴方向后的双向 Chamfer 距离，越接近 0 越像。完整排名用于对照。泛类另行检查最易混淆的几类，如果其他类别的误差比目标低 0.006 以上，会降为预览。</p>
 <p>转弯按简化轨迹上超过 45° 的方向变化估算，与导航语音次数可能不同。点位、桥隧、临时交通管制和限行关系仍需核查。只适用于步行与跑步实验，未实现骑行或逐向导航。</p>
 <p>代尔夫特、鹿特丹、海牙和旧金山均内置了全市及周边的步行路网。点「查看全市」聚焦蓝线内的区域，点「范围」显示数据边界。旧金山覆盖半岛市区及湾内岛屿，蓝线按数据范围裁剪，部分岛屿与市区没有步行连接。想在特定街区规划时，可取消「区域内自由寻找」，放大地图选起点。路段按步行规则筛选，仍可能缺路。</p>

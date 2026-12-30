@@ -11,7 +11,7 @@ const presets=[home,...cityPresets.filter(x=>x!==home),...db.presets],canvas=$('
 const origins={...Object.fromEntries(cityPresets.map(s=>[s.source,s.start])),sf:db.presets.find(x=>x.source==='sf').start,custom:home.start};
 const labels={Delft:'Delft · 代尔夫特',Rotterdam:'Rotterdam · 鹿特丹',Den_Haag:'Den Haag · 海牙',sf:'旧金山 · 全市及周边',custom:'自行载入的路网'};
 let tiles=null,border=[];
-let source=home.source,edges=[],roads=[],F,selected=home.id,point='start',pos=-1,angles=false,overlay=false,comparing=false;
+let source=home.source,edges=[],roads=[],F,selected=home.id,point='start',pos=-1,traceOnly=false,overlay=false,comparing=false;
 let route=null,result=null,req=null,busy=false,worker=null,task=0,controller=null,loadID=0;
 const fmt=p=>p.map(x=>String(x)).join(', ');
 const isFree=()=>!!$('freeMode').checked;
@@ -24,7 +24,7 @@ function searchOptions(){
  $('freeHint').hidden=!free;
  $('onlineBox').hidden=free||auto;$('onlineHint').hidden=!(free||auto);
  $('fetch').disabled=free||auto;
- canvas.setAttribute('aria-label',free?'道路与生成路线。可拖动、缩放。':'道路与生成路线。可拖动、缩放或点选位置。');
+ canvas.setAttribute('aria-label',(free?'道路与生成路线。可拖动、缩放。':'道路与生成路线。可拖动、缩放或点选位置。')+'下方滑杆可旋转地图。');
  canvas.setAttribute('style','cursor:'+(free?'grab':'crosshair'));
 }
 function read(key){
@@ -102,26 +102,69 @@ function resize(){
  w=box.width;h=box.height;canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);c.setTransform(d,0,0,d,0,0);
 }
 function schedule(){if(!pending)pending=requestAnimationFrame(()=>{pending=0;paint()})}
+// A single camera rotates every geographic layer. Coordinates used for
+// matching, GPX and GeoJSON always remain in the original geographic frame.
+let bearingMode='shape',manualAngle=0,overviewAngle=0,moved=false;
+const radians=Math.PI/180;
+function upright(r){return -(Number.isFinite(r?.rotation)?r.rotation:0)}
+function currentAngle(){
+ if(!route||viewBox)return overviewAngle;
+ return bearingMode==='shape'?upright(route):bearingMode==='north'?0:manualAngle
+}
+function degreeValue(a){
+ const d=Math.round(a/radians);
+ return Math.abs(d)<=180?d:((d+180)%360+360)%360-180
+}
+function bearingLabel(){
+ const d=degreeValue(angle);
+ return d===0?'北向上':(d>0?'顺时针':'逆时针')+Math.abs(d)+'°'
+}
+function pressed(id,active){
+ $(id).classList.toggle('on',active);$(id).setAttribute('aria-pressed',String(active))
+}
+function syncCamera(){
+ const onRoute=!!route&&!viewBox;
+ pressed('upright',onRoute&&bearingMode==='shape');
+ pressed('north',onRoute?bearingMode==='north':angle===0);
+ pressed('art',traceOnly);pressed('guide',overlay);
+ $('upright').disabled=!route;$('turn').disabled=!edges.length;
+ const d=degreeValue(angle);
+ $('turn').value=String(d);$('turn').setAttribute('aria-valuetext',bearingLabel());
+ $('bearing').textContent=(d>0?'+':'')+d+'°'
+}
 function focus(){
- angle=angles&&route?-route.rotation:0;
+ angle=currentAngle();moved=false;syncCamera();
+ const aligned=pts=>bounds(pts.map(p=>rotate(p,angle)));
+ function fit(b,marginX,marginY){
+  center=b.center;scale=Math.max(.001,Math.min(14,(w-marginX)/(b.w||1),(h-marginY)/(b.h||1)));
+ }
  if(viewBox==='city'&&border.length){
-  const b=bounds(border);center=b.center;scale=Math.min((w-58)/(b.w||1),(h-164)/(b.h||1));
+  fit(aligned(border),102,125)
  }else if(viewBox&&loadedBox){
-  const b=bounds(corners(loadedBox).concat(requestedBox?corners(requestedBox):[]));
-  center=b.center;scale=Math.min((w-68)/(b.w||1),(h-160)/(b.h||1));
+  fit(aligned(corners(loadedBox).concat(requestedBox?corners(requestedBox):[])),106,126)
  }else if(route){
-  const pts=comparing?result.options.flatMap(r=>r.path.map(F.xy)):route.path.concat(overlay?route.guide:[]).map(F.xy).map(p=>rotate(p,angle));
-  const b=bounds(pts);center=b.center;scale=Math.max(.001,Math.min((w-105)/(b.w||1),(h-158)/(b.h||1)));
+  const pts=comparing?result.options.flatMap(r=>r.path.map(F.xy)):route.path.concat(overlay?route.guide:[]).map(F.xy);
+  fit(aligned(pts),traceOnly?66:132,traceOnly?120:144);
  }else if(tiles||roads.length){
-  const b=footprint;center=b.center;scale=Math.min((w-58)/(b.w||1),(h-70)/(b.h||1));
+  const b=footprint,cs=Math.abs(Math.cos(angle)),sn=Math.abs(Math.sin(angle));
+  fit({center:rotate(b.center,angle),w:cs*b.w+sn*b.h,h:sn*b.w+cs*b.h},95,108)
  }else{center=[0,0];scale=.25}
  schedule();
 }
+function turn(){
+ const next=Number($('turn').value)*radians;
+ if(route&&!viewBox){bearingMode='manual';manualAngle=next}
+ else overviewAngle=next;
+ if(!moved){focus();return}
+ // After zooming or panning, keep the same map point under the centre.
+ center=rotate(center,next-angle);angle=next;syncCamera();schedule()
+}
+$('turn').oninput=turn;
 function screen(p){
  const [x,y]=angle?rotate(p,angle):p;
  return [w/2+(x-center[0])*scale,h/2+6+(y-center[1])*scale]
 }
-function world(x,y){return [center[0]+(x-w/2)/scale,center[1]+(y-h/2-6)/scale]}
+function cameraPoint(x,y){return [center[0]+(x-w/2)/scale,center[1]+(y-h/2-6)/scale]}
 function line(pts){
  for(let i=0;i<pts.length;i++){let p=screen(pts[i]);if(i)c.lineTo(...p);else c.moveTo(...p)}
 }
@@ -134,13 +177,25 @@ function pin(ll,color,tag){
  const [x,y]=screen(F.xy(ll));c.beginPath();c.arc(x,y,10,0,2*Math.PI);c.fillStyle=color;c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();
  c.fillStyle='white';c.textAlign='center';c.font='bold 11px sans-serif';c.fillText(tag,x,y+4);
 }
+function compass(){
+ c.save();c.translate(36,h-41);
+ c.beginPath();c.arc(0,0,24,0,Math.PI*2);c.fillStyle='#ffffffed';c.fill();
+ c.strokeStyle='#cbd8d1';c.lineWidth=1;c.stroke();
+ c.save();c.rotate(angle);
+ c.beginPath();c.moveTo(0,-12);c.lineTo(5,2);c.lineTo(0,0);c.lineTo(-5,2);c.closePath();
+ c.fillStyle='#c83e25';c.fill();
+ c.beginPath();c.moveTo(0,12);c.lineTo(5,2);c.lineTo(0,0);c.lineTo(-5,2);c.closePath();
+ c.fillStyle='#44635f';c.fill();c.restore();
+ c.font='bold 10px sans-serif';c.textAlign='center';c.fillStyle='#9e2c17';
+ c.fillText('N',17*Math.sin(angle),-17*Math.cos(angle)+3.5);c.restore();
+}
 function paint(){
  if(!F)return;
- c.fillStyle=angles?'#fafaf5':'#e9eee7';c.fillRect(0,0,w,h);c.lineJoin='round';c.lineCap='round';
- if(!angles){
-  if(tiles)CityRoads.draw(tiles,c,w,h,scale,center);
+ c.fillStyle=traceOnly?'#fafaf5':'#e9eee7';c.fillRect(0,0,w,h);c.lineJoin='round';c.lineCap='round';
+ if(!traceOnly){
+  if(tiles)CityRoads.draw(tiles,c,w,h,scale,center,angle);
   else{
-   if(roadLines){c.save();c.translate(w/2-scale*center[0],h/2+6-scale*center[1]);c.scale(scale,scale)}
+   if(roadLines){c.save();c.translate(w/2-scale*center[0],h/2+6-scale*center[1]);c.rotate(angle);c.scale(scale,scale)}
   else{c.beginPath();for(let road of roads)line(road)}
   const t=Math.max(1.05,Math.min(11,scale*6));
   const ax=roadLines?scale:1;
@@ -164,9 +219,9 @@ function paint(){
   }
   const p=route.path.map(F.xy);
   drawStroke(p,'#fff',8);drawStroke(p,'#ed4d24',4.7);
-  if(!angles)for(const path of route.repeatPaths||[])drawStroke(path.map(F.xy),'#972344',5.5);
+  if(!traceOnly)for(const path of route.repeatPaths||[])drawStroke(path.map(F.xy),'#972344',5.5);
   if(overlay){c.setLineDash([6,5]);drawStroke(route.guide.map(F.xy),'#074f53',2.2);c.setLineDash([])}
-  if(!angles){
+  if(!traceOnly){
    let gap=65;
    for(let j=1;j<p.length;j++){
     const [x,y]=screen(p[j-1]),[X,Y]=screen(p[j]),dx=X-x,dy=Y-y,D=Math.hypot(dx,dy);
@@ -176,7 +231,7 @@ function paint(){
    }
   }
  }
- if(!angles){
+ if(!traceOnly){
   if(isFree()){
    if(route)pin(originOf(route),'#006956','起');
   }else{
@@ -186,21 +241,24 @@ function paint(){
    pin(pp?.[0]?.ll||read('start'),'#006956','起');
   }
   const len=10**Math.floor(Math.log10(95/scale)),unit=[5,2,1].map(q=>q*len).find(q=>q*scale<=96)||len;
+  compass();c.save();c.translate(55,39);
   c.fillStyle='#ffffffec';c.fillRect(15,h-97,unit*scale+21,31);
   c.beginPath();c.moveTo(24,h-76);c.lineTo(24+unit*scale,h-76);c.strokeStyle='#253937';c.lineWidth=2;c.stroke();
-  c.font='11px sans-serif';c.textAlign='left';c.fillStyle='#263835';c.fillText(unit>=1000?unit/1000+' km':unit+' m',24,h-81);
+  c.font='11px sans-serif';c.textAlign='left';c.fillStyle='#263835';c.fillText(unit>=1000?unit/1000+' km':unit+' m',24,h-81);c.restore();
  }
  c.textAlign='right';c.font='11px sans-serif';c.fillStyle='#28443d';c.fillText('© OpenStreetMap contributors · ODbL',w-8,h-6);
- $('maptitle').textContent=(route&&!route.qualified?'未达标 · ':'')+(angles?'实际轨迹 · 已旋转':labels[source]);
+ $('maptitle').textContent=(route&&!route.qualified?'未达标 · ':'')+(traceOnly?'实际轨迹':labels[source]);
  $('maptitle').classList.toggle('preview',!!route&&!route.qualified);
- $('mapnote').textContent=angles?(overlay?'虚线为参考模板':'仅旋转，不平滑轨迹'):edges.length?(overlay?'北向上 · 虚线为参考模板':'北向上 · '+edges.length.toLocaleString()+' 个路段'):'请载入含节点和道路的路网';
- if(!angles&&route?.repeatM>0)$('mapnote').textContent='北向上 · 深红为重走路段'+(overlay?' · 虚线为模板':'');
+ const facing=route&&bearingMode==='shape'?'图形朝上':bearingLabel();
+ const detail=overlay?'虚线为参考模板':traceOnly?'保留实际转弯':edges.length.toLocaleString()+' 个路段';
+ $('mapnote').textContent=edges.length?facing+' · '+detail:'请载入含节点和道路的路网';
+ if(!traceOnly&&route?.repeatM>0)$('mapnote').textContent=facing+' · 深红为重走路段'+(overlay?' · 虚线为模板':'');
  if(viewBox==='city')$('mapnote').textContent=source==='sf'?edges.length.toLocaleString()+' 个路段 · 蓝线为图内市界':'蓝线为市界 · 周边路段也可用于规划';
  else if(viewBox)$('mapnote').textContent='绿框为当前数据范围'+(requestedBox?' · 紫色虚框为建议范围':'');
  if(comparing&&route)$('mapnote').textContent='实线为方案 '+(result.options.indexOf(route)+1)+' · 虚线为其他方案'+(route.repeatM>0?' · 深红为重走路段':'');
 }
 function zoom(f,x=w/2,y=h/2+6){
- const a=world(x,y);scale=Math.max(.0005,Math.min(14,scale*f));const b=world(x,y);
+ moved=true;const a=cameraPoint(x,y);scale=Math.max(.0005,Math.min(14,scale*f));const b=cameraPoint(x,y);
  center=[center[0]+a[0]-b[0],center[1]+a[1]-b[1]];schedule()
 }
 $('zin').onclick=()=>zoom(1.45);$('zout').onclick=()=>zoom(1/1.45);$('fit').onclick=()=>{viewBox=false;mode()};
@@ -218,15 +276,19 @@ function cityButton(){
 function mode(){
  cityButton();
  $('extent').classList.toggle('on',viewBox===true);$('extent').setAttribute('aria-pressed',String(viewBox===true));
- $('north').classList.toggle('on',!angles);$('art').classList.toggle('on',angles);$('guide').classList.toggle('on',overlay);
  $('compare').disabled=!route||result.options.length<2;
  $('compare').classList.toggle('on',comparing);$('compare').setAttribute('aria-pressed',String(comparing));
  $('guide').disabled=$('art').disabled=!route;focus();
 }
-$('north').onclick=()=>{viewBox=false;angles=false;mode()};
-$('art').onclick=()=>{viewBox=false;angles=true;comparing=false;mode()};
+$('north').onclick=()=>{
+ if(route&&!viewBox){bearingMode='north';traceOnly=false}
+ else overviewAngle=0;
+ mode()
+};
+$('upright').onclick=()=>{viewBox=traceOnly=false;bearingMode='shape';mode()};
+$('art').onclick=()=>{viewBox=false;traceOnly=!traceOnly;comparing=false;mode()};
 $('guide').onclick=()=>{viewBox=false;overlay=!overlay;comparing=false;mode()};
-$('compare').onclick=()=>{viewBox=false;comparing=!comparing;angles=overlay=false;mode()};
+$('compare').onclick=()=>{viewBox=false;comparing=!comparing;traceOnly=overlay=false;mode()};
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-Math.max(-1,Math.min(1,e.deltaY*.0025))),e.offsetX,e.offsetY)};
 let drag=null;
 canvas.onpointerdown=e=>{
@@ -236,15 +298,15 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
  if(!drag||e.pointerId!==drag.id)return;
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.pan||=Math.hypot(dx,dy)>4;
- if(drag.pan){center=[drag.a[0]-dx/scale,drag.a[1]-dy/scale];schedule()}
+ if(drag.pan){moved=true;center=[drag.a[0]-dx/scale,drag.a[1]-dy/scale];schedule()}
 };
 canvas.onpointercancel=()=>drag=null;
 canvas.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return;
  const click=!drag.pan;drag=null;
- if(click&&!angles&&!isFree()&&edges.length){
+ if(click&&!traceOnly&&!isFree()&&edges.length){
   const box=canvas.getBoundingClientRect();
-  const ll=F.ll(world(e.clientX-box.left,e.clientY-box.top));
+  const ll=F.ll(rotate(cameraPoint(e.clientX-box.left,e.clientY-box.top),-angle));
   $(point).value=fmt(ll.map(x=>+x.toFixed(7)));reset();
  }
 };
@@ -261,11 +323,13 @@ function stop(){
  busy=false;$('go').textContent='生成路线';$('bar').hidden=true;
 }
 function reset(){
+ const wasRoute=!!route;
+ if(wasRoute&&!viewBox)overviewAngle=angle;
  stop();route=result=req=null;$('output').hidden=true;
  $('originBox').hidden=$('inspectMatch').hidden=true;
- const hadRotation=angles||viewBox||comparing||isFree();angles=overlay=comparing=viewBox=false;cityButton();coverage();$('extent').classList.remove('on');$('extent').setAttribute('aria-pressed','false');
+ const hadRotation=traceOnly||viewBox||comparing||isFree();traceOnly=overlay=comparing=viewBox=false;cityButton();coverage();$('extent').classList.remove('on');$('extent').setAttribute('aria-pressed','false');
  $('compare').disabled=true;$('compare').classList.remove('on');$('compare').setAttribute('aria-pressed','false');
- $('guide').disabled=$('art').disabled=true;$('art').classList.remove('on');$('north').classList.add('on');$('guide').classList.remove('on');
+ $('guide').disabled=$('art').disabled=true;syncCamera();
  show('等待生成',edges.length?(isFree()?'将从已加载路网中寻找环线，点击「生成路线」开始。':noLength()?'指定点位后，点击「生成路线」尝试多种长度。':'调整好形状、里程和点位后，点击「生成路线」。'):canQuery()?'请先获取或导入该区域的路网。':'请先选择已有路网或导入本地路网文件。');
  if(hadRotation)focus();else schedule();
 }
@@ -279,7 +343,7 @@ for(let b of $('pointMode').children)b.onclick=()=>{
  point=b.dataset.point;const changed=point==='via'&&!$('include').checked||point==='end'&&$('loop').checked;
  if(point==='via')$('include').checked=true;if(point==='end')$('loop').checked=false;
  points();if(changed)reset();
- if(angles){angles=false;mode()}
+ if(traceOnly){traceOnly=false;mode()}
 };
 $('loop').onchange=()=>{point=$('loop').checked?'start':'end';points();reset()};
 $('include').onchange=()=>{point=$('include').checked?'via':'start';points();reset()};
@@ -368,7 +432,7 @@ function network(a,box=null,origin='文件路段外框'){
    for(let j=1;j<path.length;j++)roadLines.lineTo(...path[j]);
   }
  }
- reset();focus();
+ reset();overviewAngle=0;focus();
 }
 function cancelLoad(){
  loadID++;if(controller)controller.abort();controller=null;
@@ -427,20 +491,20 @@ function area(name,defaults=true){
  if(city){
   F=city.xy;roads=[];roadLines=null;edges=city.data;tiles=city.draw;
   border=city.border;loadedBox=item.box;boxOrigin='全市及周边';footprint=bounds(corners(loadedBox));
-  reset();viewBox='city';mode();return true
+  reset();overviewAngle=0;viewBox='city';mode();return true
  }
  labels.custom='自行载入的路网';
  network([]);
 }
 $('whole').onclick=()=>{
  if(!tiles)return;
- viewBox=viewBox==='city'?false:'city';angles=overlay=comparing=false;mode()
+ overviewAngle=0;viewBox=viewBox==='city'?false:'city';traceOnly=overlay=comparing=false;mode()
 };
 $('source').onchange=()=>{const name=$('source').value;selectArea(name,()=>area(name))};
 $('extent').onclick=()=>{
  if(!loadedBox)return;
- viewBox=viewBox!==true;
- if(viewBox){angles=overlay=comparing=false}
+ overviewAngle=0;viewBox=viewBox!==true;
+ if(viewBox){traceOnly=overlay=comparing=false}
  mode()
 };
 async function load(file){
@@ -515,7 +579,7 @@ function display(i){
  const closed=req.freeMode||!req.end||result.snapped[0].ll.every((x,j)=>Math.abs(x-result.snapped[1].ll[j])<1e-8);
  const failed=!route.qualified,closest=failed&&!result.routes.length&&!i;
  const detail=route.issues?.filter(Boolean).map(s=>s.replace(/[。！]+$/,'')).join('，');
- let note=route.repeatM>0?'北向地图中，深红色为重走路段。总里程已包含重走距离。':req.allowRepeat?'找到了不需要重走的路线。':'橙色实线为实际路段。';
+ let note=route.repeatM>0?'地图中，深红色为重走路段。总里程已包含重走距离。':req.allowRepeat?'找到了不需要重走的路线。':'橙色实线为实际路段。';
  const tooShort=detail?.includes('最短距离'),canRetry=failed&&!req.allowRepeat&&!result.routes.length&&!tooShort;
  if(failed){
   note=(detail?detail+'。':'未通过路线筛选。')+(result.routes.length?'':tooShort?'请增加里程或调整点位。':'继续搜索会换一批放置方案，保留目前最接近的路线。');
@@ -543,19 +607,19 @@ function display(i){
  $('inspectMatch').hidden=!route.features;
  $('focusText').textContent=route.features?'部位误差 '+route.features.error.toFixed(4)+' · 偏差最大的核心部位「'+route.features.weakest+'」':'';
  $('choices').replaceChildren();
- $('choiceNote').textContent=options.length>1?'点选方案切换轨迹。缩略图统一北向，绿点为起点。可用「对比位置」叠加查看。':'缩略图为北向，绿点为起点。本轮只找到一种放置方案。';
- const paths=options.map(r=>r.path.map(F.xy)),extent=paths.flat();
+ $('choiceNote').textContent=options.length>1?'点选方案切换轨迹。缩略图各自转正，绿点为起点。可用「对比位置」叠加查看。':'缩略图已转正，绿点为起点。本轮只找到一种放置方案。';
+ const paths=options.map(r=>r.path.map(p=>rotate(F.xy(p),upright(r))));
  for(const [j,r] of options.entries()){
   const b=document.createElement('button');b.className='routeCard'+(i===j?' sel':'')+(r.qualified?'':' preview');
   const repeated=r.repeatM>0?'<small class="repeatText">重走 '+repeatShare(r)+'</small>':req.allowRepeat?'<small>不重走</small>':'';
   const badge='<span class="badge">方案 '+(j+1)+' · '+(r.qualified?'达标':'未达标')+'</span>';
-  b.innerHTML=glyph(paths[j],false,i===j?'#d94c27':optionColors[j],extent)+'<span>'+badge+'<b>'+r.km.toFixed(2)+' km</b>'+(r.form?'<small>'+r.form+'</small>':'')+'<small>'+orientation(r)+'</small><small>约 '+r.turns+' 次转弯</small><small>目标排第 '+r.rank+' 名</small>'+repeated+'</span>';
+  b.innerHTML=glyph(paths[j],false,i===j?'#d94c27':optionColors[j])+'<span>'+badge+'<b>'+r.km.toFixed(2)+' km</b>'+(r.form?'<small>'+r.form+'</small>':'')+'<small>'+orientation(r)+'</small><small>约 '+r.turns+' 次转弯</small><small>目标排第 '+r.rank+' 名</small>'+repeated+'</span>';
   b.onclick=()=>display(j);b.setAttribute('aria-pressed',String(i===j));$('choices').append(b);
  }
  $('gpx').disabled=$('geo').disabled=!canExport();
  $('advice').textContent=failed?'未达标，仅可保存预览图，请勿按图导航。':'GPX 保留完整轨迹。出发前请复核现场通行条件。';
  const anchors=req.freeMode?'建议起点　'+$('originText').textContent:'点位偏移　'+result.snapped.map((s,k)=>k===1&&!req.end?'':['起点','终点','必经点'][k]+' '+s.offset.toFixed(1)+' m').filter(Boolean).join(' · ');
- $('meta').textContent=anchors+'　｜　模板方向 '+orientation(route)+'　｜　'+(req.broadMode?'泛类 · '+route.form:req.featureMode?'特征优先 · 120 点':'原版 · 60 点')+(result.windows?'　｜　已搜 '+result.windows+' 个片区':'');
+ $('meta').textContent=anchors+'　｜　北向地图上的模板方向 '+orientation(route)+'　｜　'+(req.broadMode?'泛类 · '+route.form:req.featureMode?'特征优先 · 120 点':'原版 · 60 点')+(result.windows?'　｜　已搜 '+result.windows+' 个片区':'');
  mode();refreshAtlas();
 }
 const workerCode=db.online?'':$('engine').textContent+'\nself.onmessage=function({data}){try{const result=Trail.solve(data.edges,data.shapes,data.req,(i,total,n,phase)=>self.postMessage({i,total,n,phase}));self.postMessage({result})}catch(e){self.postMessage({error:e.message})}}';
@@ -618,7 +682,7 @@ function run(more=false){
   setTimeout(()=>{if(task!==t)return;let r;try{r=Trail.solve(edges,shapes,req)}catch(e){finish(null,e.message);return}finish(r)},20);
  }
  try{
-  if(db.online)worker=new Worker('engine.js');
+  if(db.online)worker=new Worker('engine.js?v=rotate1');
   else{
    const url=URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'}));
    try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
@@ -648,7 +712,11 @@ function sample(initial=false){
  if(initial&&db.startup?.source===s.source&&db.startup.id===s.id&&isFree()&&noLength()&&$('featureMode').checked&&!inFamily()){
   req={freeMode:true,autoLength:true,featureMode:true,broadMode:false,id:s.id,budget:660,allowRepeat:false};
   result={...db.startup,options:db.startup.routes};
-  display(0);$('runstate').textContent='预先生成的示例 · 点击生成可重新计算';
+  // Show the clearest landmarks in the opening illustration. Keep the
+  // solver's compromise between fidelity and turns for real searches.
+  const error=r=>r.features?.error??Infinity;
+  const featured=result.options.reduce((best,r,i)=>error(r)<error(result.options[best])?i:best,0);
+  display(featured);$('runstate').textContent='预先生成的示例 · 点击生成可重新计算';
  }else run();
  });
 }
@@ -671,14 +739,14 @@ $('gpx').onclick=()=>{if(canExport())save(new Blob([Trail.exportTrack(route,sele
 $('geo').onclick=()=>{if(canExport())save(new Blob([Trail.exportTrack(route,selected,'geojson')],{type:'application/geo+json'}),'geojson')};
 $('png').onclick=()=>{
  if(!route)return;
- const snapshot=route,old=[center,scale,overlay,comparing,viewBox];overlay=comparing=viewBox=false;focus();paint();
+ const snapshot=route,old=[center,scale,overlay,comparing,viewBox,angle,moved];overlay=comparing=viewBox=false;focus();paint();
  const img=document.createElement('canvas'),s=canvas.width/w;img.width=canvas.width;img.height=canvas.height+Math.round(60*s);
  const ctx=img.getContext('2d');ctx.drawImage(canvas,0,0);ctx.scale(s,s);ctx.fillStyle='#fff';ctx.fillRect(0,h,w,61);ctx.fillStyle='#163a37';
  ctx.font='bold 16px sans-serif';if(!route.qualified)ctx.fillStyle='#933708';
  ctx.fillText((route.qualified?'':'未达标 · 仅供预览    ')+byID[selected].zh+'    '+route.km.toFixed(2)+' km  ·  约 '+route.turns+' 次转弯',16,h+24,w-32);
- const repeated=route.repeatM>0?(angles?' · 重走 ':' · 深红重走 ')+repeatDistance(route)+' ('+repeatShare(route)+')':'';
- ctx.font='12px sans-serif';ctx.fillText(labels[source]+(angles?' · 旋转展示':' · 北向上')+repeated+' · 仅供参考',16,h+45,w-32);
- [center,scale,overlay,comparing,viewBox]=old;schedule();img.toBlob(blob=>{if(blob&&route===snapshot)save(blob,'png')},'image/png');
+ const repeated=route.repeatM>0?(traceOnly?' · 重走 ':' · 深红重走 ')+repeatDistance(route)+' ('+repeatShare(route)+')':'';
+ ctx.font='12px sans-serif';ctx.fillText(labels[source]+' · '+bearingLabel()+repeated+' · 仅供参考',16,h+45,w-32);
+ [center,scale,overlay,comparing,viewBox,angle,moved]=old;syncCamera();schedule();img.toBlob(blob=>{if(blob&&route===snapshot)save(blob,'png')},'image/png');
 };
 // The atlas browses its own selection. Only committing a new shape affects a search.
 const refreshAtlas=(()=>{
@@ -742,8 +810,10 @@ const refreshAtlas=(()=>{
   if(road){
    // Anchor coordinates are already in metres in the request's local frame.
    const xy=Trail.frame(route.origin||req.start).xy;
-   actual=route.path.map(xy);guide=route.guide.map(xy);groups=route.features.parts;
-   caption='北向上 · 部位误差 '+route.features.error.toFixed(4)+'。';
+   const align=p=>rotate(p,upright(route));
+   actual=route.path.map(xy).map(align);guide=route.guide.map(xy).map(align);
+   groups=route.features.parts.map(g=>({...g,anchors:g.anchors.map(a=>({...a,at:align(a.at),nearest:align(a.nearest)}))}));
+   caption='图形朝上 · 部位误差 '+route.features.error.toFixed(4)+'。';
    if(part<0)caption+='偏差最大的核心部位是「'+route.features.weakest+'」。';
    else{
     const g=groups[part],far=Math.max(...g.anchors.map(a=>Math.hypot(a.at[0]-a.nearest[0],a.at[1]-a.nearest[1])));

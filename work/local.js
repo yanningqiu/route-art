@@ -52,10 +52,14 @@ const CityRoads=(()=>{
   }
   return [...tiles.values()];
  }
- function draw(tiles,c,w,h,scale,center){
-  const [x,y]=center,dx=(w/2+14)/scale,dy=(h/2+16)/scale;
+ function draw(tiles,c,w,h,scale,center,angle=0){
+  // The camera is in rotated metres. Cull against the inverse-rotated
+  // viewport, including the corners on narrow or very wide screens.
+  const [u,v]=center,cs=Math.cos(angle),sn=Math.sin(angle);
+  const x=cs*u+sn*v,y=cs*v-sn*u,rx=(w/2+14)/scale,ry=(h/2+16)/scale;
+  const dx=Math.abs(cs)*rx+Math.abs(sn)*ry,dy=Math.abs(sn)*rx+Math.abs(cs)*ry;
   const visible=tiles.filter(t=>t.minX<=x+dx&&t.maxX>=x-dx&&t.minY<=y+dy&&t.maxY>=y-dy);
-  c.save();c.translate(w/2-scale*x,h/2+6-scale*y);c.scale(scale,scale);
+  c.save();c.translate(w/2-scale*u,h/2+6-scale*v);c.rotate(angle);c.scale(scale,scale);
   const width=Math.max(1.05,Math.min(11,scale*6));
   function stroke(col,weight){
    c.lineWidth=weight/scale;c.strokeStyle=col;

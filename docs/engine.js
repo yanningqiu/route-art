@@ -54,10 +54,14 @@ const CityRoads=(()=>{
   }
   return [...tiles.values()];
  }
- function draw(tiles,c,w,h,scale,center){
-  const [x,y]=center,dx=(w/2+14)/scale,dy=(h/2+16)/scale;
+ function draw(tiles,c,w,h,scale,center,angle=0){
+  // The camera is in rotated metres. Cull against the inverse-rotated
+  // viewport, including the corners on narrow or very wide screens.
+  const [u,v]=center,cs=Math.cos(angle),sn=Math.sin(angle);
+  const x=cs*u+sn*v,y=cs*v-sn*u,rx=(w/2+14)/scale,ry=(h/2+16)/scale;
+  const dx=Math.abs(cs)*rx+Math.abs(sn)*ry,dy=Math.abs(sn)*rx+Math.abs(cs)*ry;
   const visible=tiles.filter(t=>t.minX<=x+dx&&t.maxX>=x-dx&&t.minY<=y+dy&&t.maxY>=y-dy);
-  c.save();c.translate(w/2-scale*x,h/2+6-scale*y);c.scale(scale,scale);
+  c.save();c.translate(w/2-scale*u,h/2+6-scale*v);c.rotate(angle);c.scale(scale,scale);
   const width=Math.max(1.05,Math.min(11,scale*6));
   function stroke(col,weight){
    c.lineWidth=weight/scale;c.strokeStyle=col;
@@ -484,9 +488,9 @@ function placements(variants,G,Q,road){
     if(W!=null)wx=min(wx,(a-pos[W][0])**2+(b-pos[W][1])**2);
    }
    if(bad>47||W!=null&&wx>(.082*L)**2)return;
-   const rotation=Math.atan2(s*flip,c*flip),tilt=[101,102,103,62].includes(Q.id)?0:abs(rotation);
-   const h=ceil(count/3),score=tilt*.11+d/h+.08*bad+(W==null?0:sqrt(wx)*130/L)+abs(scale-(Q.id===102?.975:.82))*4;
-   seeds.push({score,partScore:score+(model&&totalFocus?.62*(extra/totalFocus-d/h):0),model,c,s,flip,tx,ty,unit,count,start,scale,v,rotation,tilt,mx:mx/h,my:my/h});
+   const rotation=Math.atan2(s*flip,c*flip);
+   const h=ceil(count/3),score=d/h+.08*bad+(W==null?0:sqrt(wx)*130/L)+abs(scale-(Q.id===102?.975:.82))*4;
+   seeds.push({score,partScore:score+(model&&totalFocus?.62*(extra/totalFocus-d/h):0),model,c,s,flip,tx,ty,unit,count,start,scale,v,rotation,mx:mx/h,my:my/h});
   }
   for(const flip of [1,-1])for(let a=loop?0:(Q.round||0)%3;a<N;a+=loop?4:3){
    if(loop){
@@ -766,6 +770,7 @@ function overlap(es,total){
  if(junctions.size>2||runs.length>5||uturns>4)return null;
  return {meters,ratio:meters/total,runs,ranges,uturns,contacts:junctions.size};
 }
+// Rotation is used to align the drawing, never to penalize a route.
 function rankCandidate(a,Q){
  const L=Q.autoLength?a.len:Q.km*1000,path=coords(a.es),sample=resample(path,N),p=a.p,err=chamfer(sample,p)/L;
  const sharpAt=[];let turns=0,sharp=0,short=0,gap=Infinity;
@@ -812,7 +817,7 @@ function rankCandidate(a,Q){
  let spur=0;
  for(let k=0;k<N-3;k++)if(!shared||!(onShared[k+1]||onShared[k+2]))spur+=max(0,.52-dist(sample[k],sample[k+3])/(3*a.len/N));
  const turnCost=Q.id===102?.014:Q.id===101?.009:.007;
- let cost=.11*spur+pinch*.060+crosses*.3+min(2,peak)*.073+err*22+.10*a.c+abs(1-a.len/L)*.57+turns*turnCost+short*.011+sharp*.024+1.35*p95+.036*a.tilt+.85*miss+total/cue.length;
+ let cost=.11*spur+pinch*.060+crosses*.3+min(2,peak)*.073+err*22+.10*a.c+abs(1-a.len/L)*.57+turns*turnCost+short*.011+sharp*.024+1.35*p95+.85*miss+total/cue.length;
  if(rep)cost+=.64*rep.ratio+.013*rep.runs.length+.022*rep.contacts;
  const features=a.placement?assessParts(path,a.placement,sharpAt):null;
  return {...a,path,err,spur,peak,pinch,miss,crosses,p95,turns,short,sharp,cost,features};
@@ -846,7 +851,7 @@ function referenceFor(es,variants){
    best={p,fit,variant,rotation:Math.atan2(s*flip,c*flip),mirrored:flip===-1}
   }
  }
- return {...best,es,len:es.reduce((a,e)=>a+e.L,0),c:0,tilt:0,referenceOnly:true};
+ return {...best,es,len:es.reduce((a,e)=>a+e.L,0),c:0,referenceOnly:true};
 }
 
 // Find a simple path through a fixed waypoint. Each arm of the walk starts
@@ -1079,9 +1084,9 @@ function freePoses(G,Q,variants,L){
     const wt=1+(model?.attention[i]||0);
     d+=wt*(r+r*r*.14);bad=max(bad,r);total+=wt;
    }
-   const rotation=Math.atan2(s*flip,c*flip),tilt=[101,102,103,62].includes(Q.id)?0:abs(rotation);
-   const score=d/total+.082*bad+.065*tilt+abs(scale-(Q.id===102?.975:.83))*2.4;
-   seeds.push({score,c,s,flip,tx,ty,unit,count:N,scale,v,rotation,tilt,model,midX:cx,midY:cy,id,angle})
+   const rotation=Math.atan2(s*flip,c*flip);
+   const score=d/total+.082*bad+abs(scale-(Q.id===102?.975:.83))*2.4;
+   seeds.push({score,c,s,flip,tx,ty,unit,count:N,scale,v,rotation,model,midX:cx,midY:cy,id,angle})
   }
   const tests=max(5400,min(45000,70*budget));
   for(let j=0;j<top.length;j++){
@@ -1792,9 +1797,9 @@ function polish(G,Q,pool,dt,dw,evaluate,passed,eligible,target){
    let factor=step===0?1:1+(((f*.75487766)%1)-.5)*(gen?.07:.135);
    if(!Q.autoLength)factor*=max(.91,min(1.09,(L/a.len)**.74));
    const c=factor*(base.c*cos(phi)-base.s*sin(phi)),s=factor*(base.c*sin(phi)+base.s*cos(phi));
-   const rotation=Math.atan2(s*base.flip,c*base.flip),tilt=[101,102,103,62].includes(Q.id)?0:abs(rotation);
+   const rotation=Math.atan2(s*base.flip,c*base.flip);
    const [x,y]=base.unit[start],[X,Y]=G.pos[at],reverse=closed&&base.count===N&&(step%3===0?!base.reverse:!!base.reverse);
-   let m={...base,rotation,tilt,at,start,reverse,c,s,scale:base.scale*factor,
+   let m={...base,rotation,at,start,reverse,c,s,scale:base.scale*factor,
     tx:X-c*x+s*y*base.flip,ty:Y-s*x-c*y*base.flip,focus:step%3!==2,precise:(step+gen)%3!==2};
    for(let j=0;j<2&&trials<end;j++){
     trials++;
@@ -1807,7 +1812,7 @@ function polish(G,Q,pool,dt,dw,evaluate,passed,eligible,target){
     const key=spatial(b);if(seen.has(key))break;
     if(Q.allowRepeat){b.rep=overlap(b.es,b.len);if(!b.rep)break}
     seen.add(key);
-    born.push(rankCandidate({...b,rotation,tilt,mirrored:m.flip<0},Q));break
+    born.push(rankCandidate({...b,rotation,mirrored:m.flip<0},Q));break
    }
   }
   improve(born,'local');balance()
@@ -1867,7 +1872,7 @@ function oneScale(edges,shapes,req,progress){
     const key=a.es.map(e=>e.uid).join('/');
     if(!nearby.has(key)){
      const rep=Q.allowRepeat?overlap(a.es,a.len):null;
-     if(!Q.allowRepeat||rep)nearby.set(key,{...a,rep,rotation:m.rotation,tilt:m.tilt,mirrored:m.flip<0});
+     if(!Q.allowRepeat||rep)nearby.set(key,{...a,rep,rotation:m.rotation,mirrored:m.flip<0});
     }
    }
    if(S!==T||a.len<L*.53||m.scale*L/a.len>1.17)break;
@@ -1877,7 +1882,7 @@ function oneScale(edges,shapes,req,progress){
   if(!Q.autoLength&&!Q.allowRepeat&&i<min(12,Q.budget/5)&&!candidates.length)candidates.push(...search(G,Q,seeds[i],dt,dw));
   for(let a of candidates){
    if(!a.placement&&Q.models)a.placement=seeds[i];
-   a.rotation=m.rotation;a.tilt=m.tilt;a.mirrored=m.flip<0;
+   a.rotation=m.rotation;a.mirrored=m.flip<0;
    if(Q.allowRepeat){
     a.rep=overlap(a.es,a.len);
     if(!a.rep)continue;
